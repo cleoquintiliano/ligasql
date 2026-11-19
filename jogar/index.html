@@ -12,7 +12,7 @@
   <header class="placar">
     <div class="marca">
       <span class="marca-nome">Liga SQL</span>
-      <span class="marca-sub">demonstração</span>
+      <span class="marca-sub">demonstração v0.2</span>
     </div>
     <div class="placar-clube" id="placarClube"></div>
     <dl class="placar-dados">
@@ -34,7 +34,7 @@
         <h2 id="tituloMissoes">Missões</h2>
         <p class="progresso" id="progresso"></p>
       </div>
-      <ol class="lista-missoes" id="listaMissoes"></ol>
+      <div class="lista-missoes" id="listaMissoes"></div>
     </aside>
 
     <section class="terminal" aria-labelledby="tituloTerminal">
@@ -58,6 +58,7 @@
         <button role="tab" id="aba-partida" aria-controls="painel-partida" aria-selected="false" tabindex="-1">Partida</button>
         <button role="tab" id="aba-mapa" aria-controls="painel-mapa" aria-selected="false" tabindex="-1">Mapa</button>
         <button role="tab" id="aba-tabelas" aria-controls="painel-tabelas" aria-selected="false" tabindex="-1">Tabelas</button>
+        <button role="tab" id="aba-diario" aria-controls="painel-diario" aria-selected="false" tabindex="-1">Diário</button>
       </div>
       <div class="painel-corpo">
         <section role="tabpanel" id="painel-clube" aria-labelledby="aba-clube"></section>
@@ -97,6 +98,7 @@
           <p class="nota">Clique no nome de uma tabela ou coluna para inserir no terminal.</p>
           <div id="listaTabelas"></div>
         </section>
+        <section role="tabpanel" id="painel-diario" aria-labelledby="aba-diario" hidden></section>
       </div>
     </aside>
   </main>
@@ -107,6 +109,21 @@
       <div class="mapa-dica" id="mapaGrandeDica" hidden></div>
     </div>
     <form method="dialog"><button class="primario">Fechar</button></form>
+  </dialog>
+
+  <dialog id="dlgIdent" aria-labelledby="tituloIdent">
+    <h2 id="tituloIdent">Quem está jogando?</h2>
+    <p>O apelido e a turma aparecem no relatório que você pode entregar ao professor. Não use seu nome completo nem outros dados pessoais: o jogo não precisa deles.</p>
+    <form method="dialog" class="form-ident">
+      <label for="inApelido">Apelido</label>
+      <input id="inApelido" maxlength="30" autocomplete="off">
+      <label for="inTurma">Código da turma (opcional)</label>
+      <input id="inTurma" maxlength="20" autocomplete="off">
+      <div class="botoes-dialogo">
+        <button value="pular" class="botao-claro">Prefiro não informar</button>
+        <button value="ok" class="primario">Começar</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="dlgRecomecar" aria-labelledby="tituloRecomecar">
@@ -122,6 +139,7 @@
     <h2 id="tituloSobre">Sobre esta demonstração</h2>
     <p>A Liga SQL é um jogo de gestão de clubes de futebol em que toda decisão é um comando SQL: fundar o clube, contratar, escalar, definir o preço do ingresso e analisar as partidas.</p>
     <p>Na versão completa, o banco é MySQL num servidor da escola, com um usuário e permissões para cada estudante. Como o GitHub Pages só hospeda arquivos estáticos, esta demonstração usa o SQLite rodando dentro do próprio navegador. Os comandos mais usados do MySQL são adaptados automaticamente (<code>AUTO_INCREMENT</code>, <code>ENUM</code>, <code>SHOW TABLES</code>, <code>DESCRIBE</code>, <code>CREATE DATABASE</code>, <code>START TRANSACTION</code>).</p>
+    <p>A versão 0.2 organiza as missões nas três aulas da sequência didática, com situação-problema, conceito, pergunta de previsão, dicas em três níveis, reflexão ao fim de cada aula, conquistas e um diário com relatório para o professor.</p>
     <p>Seus dados ficam apenas neste navegador. Nada é enviado para servidor algum, não há cadastro e não há anúncios. Clubes, jogadores e patrocinadores são fictícios.</p>
     <p class="creditos">Créditos: sql.js (licença MIT); contornos dos continentes do Natural Earth (domínio público) via world-atlas; fontes Barlow e JetBrains Mono (SIL Open Font License).</p>
     <form method="dialog"><button class="primario">Fechar</button></form>

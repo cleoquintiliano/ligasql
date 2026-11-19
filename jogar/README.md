@@ -1,4 +1,4 @@
-# Liga SQL: gestão de clubes com SQL (demonstração)
+# Liga SQL: gestão de clubes com SQL (demonstração v0.2)
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
@@ -22,9 +22,21 @@ python3 -m http.server 8000
 
 e abra `http://localhost:8000`.
 
+## Novidades da versão 0.2
+
+A versão 0.2 aproxima o jogo da sequência didática de três aulas:
+
+- **Missões em três capítulos**, um por aula: Fundação do clube (DDL e restrições de integridade), Gestão do clube (CRUD e transações) e Partida, análise e proteção de dados (agregação, `ALTER TABLE` e LGPD).
+- **Cada missão** traz situação-problema, conceito, desafio e uma pergunta de previsão ("antes de executar, preveja") com retorno explicativo.
+- **Dicas em três níveis**, liberadas só quando o estudante pede: pista, modelo com lacunas e exemplo completo.
+- **Reflexão ao fim de cada aula**, com duas perguntas orientadoras.
+- **Conquistas** ligadas a conceitos (integridade referencial, transação, agregação, LGPD), e não a pontos ou ranking.
+- **Aba Diário** com progresso, estatísticas, erros por código e um **relatório para o professor** (.txt) com tempos, dicas, previsões, reflexões e o registro de comandos.
+- **Identificação por apelido e código da turma**, sem dados pessoais.
+
 ## O que a demonstração tem
 
-- **15 missões** em sequência: `CREATE DATABASE`, `SELECT`, `CREATE TABLE`, `INSERT`, `CALL`, `UPDATE`, transação, escalação, partida, `GROUP BY`, `ALTER TABLE`, LGPD e `DELETE`. Cada missão explica o conceito e tem um exemplo que só aparece quando o estudante pede.
+- **15 missões** em sequência: `CREATE DATABASE`, `SELECT`, `CREATE TABLE`, `INSERT`, `CALL`, `UPDATE`, transação, escalação, `DELETE`, partida, `GROUP BY`, `ALTER TABLE` e LGPD.
 - **Fundação do clube pelo CREATE:** o estudante cria as tabelas `clube` e `estadio` seguindo o estatuto da federação. O procedimento `CALL registrar_clube();` confere a estrutura (chave primária, colunas obrigatórias, chave estrangeira, CHECK) e os dados, e devolve a lista de pendências.
 - **Permissões que impedem trapaça:** as tabelas do mundo são somente leitura. O estudante age por visões (`v_meu_clube`, `v_minha_escalacao`) e por procedimentos (`CALL contratar`, `CALL dispensar`, `CALL substituir`). Uma tentativa como `UPDATE jogadores SET finalizacao = 99;` recebe o erro 1142.
 - **LGPD na prática:** a tabela `lesoes` guarda dado de saúde e tem acesso negado; o técnico consulta `v_disponibilidade`.
@@ -46,7 +58,7 @@ Alguns comandos do MySQL não existem no SQLite, como `ALTER TABLE ... MODIFY`. 
 
 ## Privacidade
 
-O progresso fica salvo apenas no navegador de quem joga (armazenamento local). Nada é enviado para servidor algum, não há cadastro, não há anúncios e as fontes são servidas pelo próprio site. Clubes, jogadores e patrocinadores são fictícios.
+O progresso e o diário ficam salvos apenas no navegador de quem joga (armazenamento local). O relatório só sai do navegador se o estudante baixar ou copiar. Nada é enviado para servidor algum, não há cadastro, não há anúncios e as fontes são servidas pelo próprio site. Clubes, jogadores e patrocinadores são fictícios.
 
 ## Estrutura dos arquivos
 

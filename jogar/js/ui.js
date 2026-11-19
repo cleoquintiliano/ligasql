@@ -67,20 +67,100 @@
     adicionarBloco(null, textos.map(t => `<p class="msg ${classe}">${esc(t)}</p>`).join(''));
   }
 
+  // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
+  const CHAVE_DIARIO = 'liga-sql-diario-v2';
+  const VERSAO = '0.2';
+  const SIGNIFICADO_ERRO = {
+    1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
+    1054: 'coluna desconhecida', 1060: 'coluna duplicada', 1062: 'chave primária duplicada', 1064: 'erro de sintaxe',
+    1142: 'permissão negada', 1146: 'tabela inexistente', 1288: 'visão só para consulta', 1305: 'procedimento inexistente',
+    1400: 'controle de transação', 1452: 'violação de chave estrangeira', 1644: 'regra do jogo ou do banco', 3819: 'violação de CHECK'
+  };
+  const CONQUISTAS = [
+    { id: 'fundador', nome: 'Clube fundado', desc: 'Registrou o clube na federação.' },
+    { id: 'integridade', nome: 'Guardião da integridade', desc: 'Recebeu um erro de restrição (chave estrangeira, NOT NULL ou CHECK) e depois registrou o clube.' },
+    { id: 'consulta', nome: 'Primeira consulta filtrada', desc: 'Usou SELECT com WHERE.' },
+    { id: 'transacao', nome: 'Transação atômica', desc: 'Concluiu uma contratação.' },
+    { id: 'where', nome: 'Lição do WHERE', desc: 'Recebeu o aviso de UPDATE ou DELETE sem WHERE.' },
+    { id: 'desfazer', nome: 'Segunda chance', desc: 'Usou o botão Desfazer para recuperar o banco.' },
+    { id: 'tecnico', nome: 'Técnico à beira do campo', desc: 'Substituiu um jogador ou mudou a tática durante a partida.' },
+    { id: 'analista', nome: 'Analista de dados', desc: 'Usou GROUP BY nos eventos da partida.' },
+    { id: 'lgpd', nome: 'Guardião da LGPD', desc: 'Concluiu a missão sobre dado sensível.' },
+    { id: 'cap1', nome: 'Aula 1 concluída', desc: 'Fundou o clube com DDL e restrições de integridade.' },
+    { id: 'cap2', nome: 'Aula 2 concluída', desc: 'Geriu o clube com o CRUD e transações.' },
+    { id: 'cap3', nome: 'Aula 3 concluída', desc: 'Analisou partidas e protegeu dados sensíveis.' },
+    { id: 'temporada', nome: 'Temporada completa', desc: 'Jogou uma temporada inteira.' }
+  ];
+  const agora = () => new Date().toISOString();
+  function diarioNovo(base) {
+    return { versao: VERSAO, apelido: base ? base.apelido : '', turma: base ? base.turma : '', inicio: agora(),
+      comandos: 0, comandosComErro: 0, erros: {}, missoes: {}, reflexoes: {}, conquistas: {}, flags: {}, registro: [] };
+  }
+  let diario = diarioNovo();
+  function carregarDiario() { try { const d = JSON.parse(localStorage.getItem(CHAVE_DIARIO)); if (d && d.versao) diario = Object.assign(diarioNovo(), d); } catch (e) { /* sem armazenamento */ } }
+  function salvarDiario() { try { localStorage.setItem(CHAVE_DIARIO, JSON.stringify(diario)); } catch (e) { /* sem armazenamento */ } }
+  const reg = id => (diario.missoes[id] = diario.missoes[id] || { inicio: null, fim: null, comandos: 0, erros: 0, dicas: 0, previsao: null });
+  const missaoAtual = () => MISSOES.find(m => !concluidas.has(m.id));
+
+  function conquistar(id) {
+    if (diario.conquistas[id]) return;
+    diario.conquistas[id] = agora();
+    const c = CONQUISTAS.find(x => x.id === id);
+    adicionarBloco(null, `<p class="msg conquista">Conquista desbloqueada: ${esc(c.nome)}. ${esc(c.desc)}</p>`);
+    $('aba-diario').classList.add('alerta');
+  }
+
+  function registrarExecucao(texto, resultados, emPartida) {
+    const m = missaoAtual();
+    const r = m ? reg(m.id) : null;
+    if (r && !r.inicio) r.inicio = agora();
+    const porComando = new Map();
+    for (const x of resultados) { if (!porComando.has(x.comando)) porComando.set(x.comando, []); porComando.get(x.comando).push(x); }
+    for (const [cmd, itens] of porComando) {
+      if (!cmd) continue;
+      const erro = itens.find(x => x.nivel === 'erro');
+      diario.comandos++;
+      if (r) r.comandos++;
+      if (erro) {
+        diario.comandosComErro++;
+        if (r) r.erros++;
+        const cod = erro.codigo || 0;
+        diario.erros[cod] = (diario.erros[cod] || 0) + 1;
+        if ([1452, 1048, 3819].includes(cod)) diario.flags.erroRestricao = true;
+      } else {
+        if (/^\s*select\b/i.test(cmd) && /\bwhere\b/i.test(cmd)) conquistar('consulta');
+        if (emPartida && /^\s*call\s+(substituir|definir_tatica)\b/i.test(cmd)) conquistar('tecnico');
+      }
+      if (itens.some(x => x.nivel === 'aviso' && /não tinha WHERE/.test(x.texto))) conquistar('where');
+      diario.registro.push({ t: agora(), missao: m ? m.id : 'livre', ok: !erro, codigo: erro ? erro.codigo || null : null, sql: cmd.slice(0, 300) });
+      if (diario.registro.length > 500) diario.registro.shift();
+    }
+  }
+
+  function verificarConquistas() {
+    if (jogo.metaNum('registrado') === 1) { conquistar('fundador'); if (diario.flags.erroRestricao) conquistar('integridade'); }
+    if (jogo.metaNum('contratacoes') >= 1) conquistar('transacao');
+    if (jogo.metaNum('analisou_eventos') === 1) conquistar('analista');
+    if (concluidas.has('lgpd')) conquistar('lgpd');
+    if (jogo.metaNum('temporada') > 1) conquistar('temporada');
+    for (const c of CAPITULOS) if (MISSOES.filter(m => m.capitulo === c.id).every(m => concluidas.has(m.id))) conquistar('cap' + c.id);
+  }
+
   // ---------- execução ----------
   function executar(texto) {
     texto = texto.trim();
     if (!texto) return;
     if (historico[historico.length - 1] !== texto) historico.push(texto);
     posHist = historico.length;
+    const emPartida = !!jogo.partida;
     const resultados = jogo.executar(texto);
-    // Agrupa os resultados por comando
     const grupos = [];
     for (const r of resultados) {
       const g = grupos[grupos.length - 1];
       if (g && g.comando === r.comando) g.itens.push(r); else grupos.push({ comando: r.comando, itens: [r] });
     }
     for (const g of grupos) adicionarBloco(g.comando, g.itens.map(htmlResultado).join(''));
+    registrarExecucao(texto, resultados, emPartida);
     const eventos = resultados.filter(r => r.tipo === 'evento').map(r => r.evento);
     salvar();
     atualizarTudo();
@@ -90,40 +170,172 @@
   // ---------- missões ----------
   function verificarMissoes(anunciar) {
     const novas = [];
-    MISSOES.forEach(m => { let f = false; try { f = m.feito(jogo); } catch (e) { f = false; } if (f && !concluidas.has(m.id)) { concluidas.add(m.id); novas.push(m); } });
+    MISSOES.forEach(m => {
+      let f = false; try { f = m.feito(jogo); } catch (e) { f = false; }
+      if (f && !concluidas.has(m.id)) { concluidas.add(m.id); novas.push(m); const r = reg(m.id); if (anunciar && !r.fim) r.fim = agora(); }
+    });
     if (anunciar && novas.length) adicionarBloco(null, novas.map(m => `<p class="msg missao-concluida">Missão concluída: ${esc(m.titulo)}.</p>`).join(''));
+    if (anunciar) { verificarConquistas(); salvarDiario(); }
+  }
+
+  function htmlMissaoAtual(m, i) {
+    const r = reg(m.id);
+    let h = `<div class="m-corpo"><p class="m-situacao">${esc(m.situacao)}</p>
+      <p><strong>Conceito.</strong> ${esc(m.conceito)}</p>
+      <p><strong>Desafio.</strong> ${esc(m.desafio)}</p>`;
+    if (m.previsao) {
+      const p = m.previsao, resp = r.previsao;
+      h += `<fieldset class="previsao"><legend>Antes de executar, preveja</legend><p>${esc(p.pergunta)}</p>
+        ${p.opcoes.map((o, k) => `<label><input type="radio" name="prev-${m.id}" value="${k}" ${resp && resp.escolha === k ? 'checked' : ''} ${resp ? 'disabled' : ''}> ${esc(o)}</label>`).join('')}
+        ${resp ? `<p class="prev-retorno ${resp.correta ? 'certo' : 'errado'}">${resp.correta ? 'Previsão correta.' : 'Previsão diferente do esperado.'} ${esc(p.explicacao)}</p>`
+               : `<button type="button" data-acao="prever" data-i="${i}">Registrar previsão</button>`}</fieldset>`;
+    }
+    const rotulos = ['Dica 1: pista', 'Dica 2: modelo com lacunas', 'Dica 3: exemplo completo'];
+    for (let k = 0; k < r.dicas; k++) {
+      h += k === 0 ? `<p class="m-dica-texto"><strong>Pista.</strong> ${esc(m.dicas[0])}</p>` : `<p class="m-dica-rotulo">${k === 1 ? 'Modelo com lacunas' : 'Exemplo completo'}</p><pre>${esc(m.dicas[k])}</pre>`;
+    }
+    h += '<div class="m-botoes">';
+    if (r.dicas < 3) h += `<button type="button" data-acao="dica" data-i="${i}">${rotulos[r.dicas]}</button>`;
+    if (r.dicas >= 2) h += `<button type="button" data-acao="copiar" data-i="${i}">Copiar o ${r.dicas === 3 ? 'exemplo' : 'modelo'} para o terminal</button>`;
+    h += '</div></div>';
+    return h;
+  }
+
+  function htmlReflexao(c) {
+    const salvo = diario.reflexoes[c.id];
+    if (salvo) return `<div class="reflexao feita"><p><strong>Reflexão registrada.</strong> ${esc(salvo.slice(0, 140))}${salvo.length > 140 ? '...' : ''}</p><button type="button" class="botao-claro" data-acao="editar-reflexao" data-c="${c.id}">Editar</button></div>`;
+    return `<div class="reflexao"><label for="refl-${c.id}"><strong>Registro de reflexão da ${esc(c.titulo.split(':')[0])}</strong></label>
+      <ul>${c.reflexao.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+      <textarea id="refl-${c.id}" rows="4" placeholder="Escreva com suas palavras, em duas ou três frases."></textarea>
+      <button type="button" class="primario" data-acao="salvar-reflexao" data-c="${c.id}">Salvar reflexão</button></div>`;
   }
 
   function renderMissoes() {
     const lista = $('listaMissoes');
     const atual = MISSOES.findIndex(m => !concluidas.has(m.id));
     $('progresso').textContent = `${concluidas.size} de ${MISSOES.length} concluídas`;
-    lista.innerHTML = MISSOES.map((m, i) => {
-      const estado = concluidas.has(m.id) ? 'feita' : i === atual ? 'atual' : 'futura';
-      const corpo = estado === 'atual' ? `<div class="m-corpo"><p>${esc(m.texto)}</p>
-          <div class="m-botoes"><button type="button" data-acao="dica" data-i="${i}" aria-expanded="false">Mostrar exemplo</button></div>
-          <div class="m-dica" id="dica-${i}" hidden><pre>${esc(m.dica)}</pre>
-          <div class="m-botoes"><button type="button" data-acao="copiar" data-i="${i}">Copiar para o terminal</button></div></div></div>` : '';
-      return `<li class="${estado}"${estado === 'atual' ? ' aria-current="step"' : ''}><span class="m-comando">${esc(m.comando)}</span><span class="m-titulo">${esc(m.titulo)}</span>${corpo}</li>`;
+    const rascunhos = {};
+    lista.querySelectorAll('textarea[id^="refl-"]').forEach(t => { rascunhos[t.id] = t.value; });
+    let n = 0;
+    lista.innerHTML = CAPITULOS.map(c => {
+      const ms = MISSOES.filter(m => m.capitulo === c.id);
+      const completo = ms.every(m => concluidas.has(m.id));
+      const itens = ms.map(m => {
+        const i = MISSOES.indexOf(m); n++;
+        const estado = concluidas.has(m.id) ? 'feita' : i === atual ? 'atual' : 'futura';
+        return `<li class="${estado}" data-n="${n}"${estado === 'atual' ? ' aria-current="step"' : ''}><span class="m-comando">${esc(m.comando)}</span><span class="m-titulo">${esc(m.titulo)}</span>${estado === 'atual' ? htmlMissaoAtual(m, i) : ''}</li>`;
+      }).join('');
+      return `<section class="capitulo${completo ? ' completo' : ''}"><h3>${esc(c.titulo)}</h3><p class="cap-foco">${esc(c.foco)}</p><ol>${itens}</ol>${completo ? htmlReflexao(c) : ''}</section>`;
     }).join('');
+    for (const [id, v] of Object.entries(rascunhos)) { const t = $(id); if (t) t.value = v; }
+    const f = document.querySelector('.livre');
     if (atual < 0) {
-      lista.insertAdjacentHTML('afterend', '');
-      const fim = document.querySelector('.livre') || document.createElement('div');
+      const fim = f || document.createElement('div');
       fim.className = 'livre';
-      fim.innerHTML = '<h3>Modo livre</h3><p>Você completou o tutorial. Agora o clube é seu: jogue as rodadas, negocie no mercado, acompanhe as finanças e veja os jogadores envelhecerem a cada temporada.</p>';
+      fim.innerHTML = '<h3>Modo livre</h3><p>Você completou as três aulas. Agora o clube é seu: jogue as rodadas, negocie no mercado, acompanhe as finanças e veja os jogadores envelhecerem a cada temporada. Não esqueça de baixar o relatório na aba Diário.</p>';
       lista.after(fim);
-    } else { const f = document.querySelector('.livre'); if (f) f.remove(); }
+    } else if (f) f.remove();
   }
 
   $('listaMissoes').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const i = Number(b.dataset.i);
-    if (b.dataset.acao === 'dica') {
-      const d = $('dica-' + i); d.hidden = !d.hidden;
-      b.setAttribute('aria-expanded', String(!d.hidden));
-      b.textContent = d.hidden ? 'Mostrar exemplo' : 'Esconder exemplo';
+    const i = Number(b.dataset.i), m = MISSOES[i];
+    if (b.dataset.acao === 'dica') { const r = reg(m.id); if (!r.inicio) r.inicio = agora(); r.dicas = Math.min(3, r.dicas + 1); salvarDiario(); renderMissoes(); }
+    if (b.dataset.acao === 'copiar') { const r = reg(m.id); const t = $('sql'); t.value = m.dicas[Math.min(2, r.dicas - 1)]; t.focus(); }
+    if (b.dataset.acao === 'prever') {
+      const sel = document.querySelector(`input[name="prev-${m.id}"]:checked`);
+      if (!sel) { b.textContent = 'Escolha uma opção antes'; return; }
+      const escolha = Number(sel.value);
+      reg(m.id).previsao = { escolha, correta: escolha === m.previsao.correta, t: agora() };
+      salvarDiario(); renderMissoes(); renderDiario();
     }
-    if (b.dataset.acao === 'copiar') { const t = $('sql'); t.value = MISSOES[i].dica; t.focus(); }
+    if (b.dataset.acao === 'salvar-reflexao') {
+      const c = b.dataset.c, t = $('refl-' + c).value.trim();
+      if (!t) { $('refl-' + c).focus(); return; }
+      diario.reflexoes[c] = t; salvarDiario(); renderMissoes(); renderDiario();
+    }
+    if (b.dataset.acao === 'editar-reflexao') {
+      const c = b.dataset.c, antigo = diario.reflexoes[c];
+      delete diario.reflexoes[c]; renderMissoes();
+      const ta = $('refl-' + c); ta.value = antigo; ta.focus();
+    }
+  });
+
+  // ---------- aba Diário ----------
+  function fmtHora(iso) { return iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '-'; }
+  function minutos(a, b) { return a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)) : null; }
+  function estatisticas() {
+    const regs = Object.values(diario.missoes);
+    const prev = regs.filter(r => r.previsao);
+    return { dicas: regs.reduce((s, r) => s + r.dicas, 0), prevTotal: prev.length, prevCertas: prev.filter(r => r.previsao.correta).length };
+  }
+  function renderDiario() {
+    const p = $('painel-diario'); if (!p) return;
+    const e = estatisticas();
+    const porCap = CAPITULOS.map(c => { const ms = MISSOES.filter(m => m.capitulo === c.id); return `<li>${esc(c.titulo)}: ${ms.filter(m => concluidas.has(m.id)).length} de ${ms.length}</li>`; }).join('');
+    const erros = Object.entries(diario.erros).sort((a, b) => b[1] - a[1]);
+    p.innerHTML = `<div class="ident"><p><strong>${esc(diario.apelido || 'sem apelido')}</strong>${diario.turma ? `, turma ${esc(diario.turma)}` : ''}. Início: ${fmtHora(diario.inicio)}.</p>
+        <button type="button" class="botao-claro" id="btnIdent">Alterar</button></div>
+      <h3 class="subtitulo">Progresso</h3><ul class="lista-simples">${porCap}</ul>
+      <dl class="fichas">
+        <div><dt>Comandos executados</dt><dd>${diario.comandos}</dd></div>
+        <div><dt>Comandos com erro</dt><dd>${diario.comandosComErro}</dd></div>
+        <div><dt>Dicas usadas</dt><dd>${e.dicas}</dd></div>
+        <div><dt>Previsões corretas</dt><dd>${e.prevCertas} de ${e.prevTotal}</dd></div>
+      </dl>
+      <h3 class="subtitulo">Erros que viraram aprendizado</h3>
+      ${erros.length ? `<table class="tabela-painel"><thead><tr><th>Erro</th><th>Significado</th><th class="num">Vezes</th></tr></thead><tbody>${erros.map(([c, n]) => `<tr><td>${esc(c)}</td><td>${esc(SIGNIFICADO_ERRO[c] || 'outro')}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="nota">Nenhum erro ainda. Errar faz parte: cada mensagem do banco explica uma regra.</p>'}
+      <h3 class="subtitulo">Conquistas</h3>
+      <ul class="conquistas">${CONQUISTAS.map(c => `<li class="${diario.conquistas[c.id] ? 'tem' : ''}"><strong>${esc(c.nome)}</strong><span>${esc(c.desc)}</span></li>`).join('')}</ul>
+      <h3 class="subtitulo">Relatório para o professor</h3>
+      <p class="nota">O relatório reúne missões, tempos, dicas, previsões, erros, conquistas, reflexões e o registro de comandos. Ele fica só neste navegador até você baixar ou copiar.</p>
+      <div class="m-botoes"><button type="button" class="primario" id="btnRelatorio">Baixar relatório (.txt)</button><button type="button" class="botao-claro" id="btnCopiarRelatorio">Copiar relatório</button></div>`;
+    $('btnIdent').addEventListener('click', abrirIdentificacao);
+    $('btnRelatorio').addEventListener('click', () => {
+      const blob = new Blob([gerarRelatorio()], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `liga-sql-relatorio-${(diario.apelido || 'estudante').replace(/[^\w-]+/g, '_')}.txt`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $('btnCopiarRelatorio').addEventListener('click', async e => {
+      try { await navigator.clipboard.writeText(gerarRelatorio()); e.target.textContent = 'Relatório copiado'; } catch (err) { e.target.textContent = 'Não foi possível copiar'; }
+    });
+  }
+
+  function gerarRelatorio() {
+    const e = estatisticas(), L = [];
+    L.push(`LIGA SQL v${VERSAO}: RELATÓRIO DE APRENDIZAGEM`);
+    L.push(`Apelido: ${diario.apelido || '-'} | Turma: ${diario.turma || '-'} | Gerado em: ${fmtHora(agora())} | Início: ${fmtHora(diario.inicio)}`);
+    L.push(`Clube: ${jogo.metaNum('registrado') === 1 ? jogo.resumo().clube.nome : 'não registrado'} | Temporada ${jogo.metaNum('temporada')}, rodada ${jogo.metaNum('rodada')}`);
+    L.push('', `PROGRESSO: ${concluidas.size} de ${MISSOES.length} missões`);
+    for (const c of CAPITULOS) {
+      L.push('', c.titulo.toUpperCase());
+      for (const m of MISSOES.filter(x => x.capitulo === c.id)) {
+        const r = diario.missoes[m.id] || {};
+        const prev = !m.previsao ? 'sem pergunta' : !r.previsao ? 'não respondida' : r.previsao.correta ? 'correta' : 'incorreta';
+        L.push(`- ${m.titulo}: ${concluidas.has(m.id) ? 'concluída' : 'pendente'}; duração ${minutos(r.inicio, r.fim) ?? '-'} min; comandos ${r.comandos || 0}; com erro ${r.erros || 0}; dicas ${r.dicas || 0}; previsão ${prev}`);
+      }
+      L.push(`Reflexão: ${diario.reflexoes[c.id] || '(não registrada)'}`);
+    }
+    L.push('', 'ESTATÍSTICAS', `Comandos executados: ${diario.comandos} | Com erro: ${diario.comandosComErro} | Dicas: ${e.dicas} | Previsões corretas: ${e.prevCertas} de ${e.prevTotal}`);
+    L.push('', 'ERROS POR CÓDIGO');
+    for (const [c, n] of Object.entries(diario.erros)) L.push(`- ${c} (${SIGNIFICADO_ERRO[c] || 'outro'}): ${n}`);
+    L.push('', 'CONQUISTAS');
+    for (const c of CONQUISTAS) if (diario.conquistas[c.id]) L.push(`- ${c.nome} (${fmtHora(diario.conquistas[c.id])})`);
+    L.push('', 'REGISTRO DE COMANDOS');
+    for (const x of diario.registro) L.push(`[${new Date(x.t).toLocaleTimeString('pt-BR')}] [${x.missao}] ${x.ok ? 'OK' : 'ERRO ' + (x.codigo || '')}: ${x.sql.replace(/\s+/g, ' ')}`);
+    return L.join('\n');
+  }
+
+  function abrirIdentificacao() {
+    $('inApelido').value = diario.apelido || ''; $('inTurma').value = diario.turma || '';
+    $('dlgIdent').showModal();
+  }
+  $('dlgIdent').addEventListener('close', () => {
+    const v = $('dlgIdent').returnValue;
+    if (v === 'ok') { diario.apelido = $('inApelido').value.trim().slice(0, 30) || 'anônimo'; diario.turma = $('inTurma').value.trim().slice(0, 20); }
+    else if (!diario.apelido) diario.apelido = 'anônimo';
+    salvarDiario(); renderDiario();
   });
 
   // ---------- placar e painel do clube ----------
@@ -417,7 +629,7 @@
   }
 
   // ---------- abas ----------
-  const ABAS = ['clube', 'partida', 'mapa', 'tabelas'];
+  const ABAS = ['clube', 'partida', 'mapa', 'tabelas', 'diario'];
   function mostrarAba(nome) {
     for (const a of ABAS) {
       const sel = a === nome;
@@ -427,6 +639,7 @@
     }
     if (nome === 'mapa') renderMapa(jogo.resumo());
     if (nome === 'partida') desenharCampo();
+    if (nome === 'diario') { $('aba-diario').classList.remove('alerta'); renderDiario(); }
   }
   ABAS.forEach((a, i) => {
     const b = $('aba-' + a);
@@ -446,6 +659,7 @@
     renderPlacar(r);
     renderClube(r);
     renderTabelas();
+    renderDiario();
     if (!$('painel-mapa').hidden) renderMapa(r);
     if (!jogo.partida) renderPartidaVazia();
   }
@@ -467,7 +681,7 @@
   $('btnDesfazer').addEventListener('click', () => {
     const erro = jogo.desfazer();
     if (erro) mensagemSistema([erro], 'aviso');
-    else { mensagemSistema(['Desfeito: o banco voltou ao estado anterior ao último comando que alterou dados.'], 'info'); concluidas = new Set(); verificarMissoes(false); salvar(); atualizarTudo(); }
+    else { mensagemSistema(['Desfeito: o banco voltou ao estado anterior ao último comando que alterou dados.'], 'info'); concluidas = new Set(); verificarMissoes(false); conquistar('desfazer'); salvarDiario(); salvar(); atualizarTudo(); }
   });
   $('btnBaixar').addEventListener('click', () => {
     const blob = new Blob([jogo.exportar()], { type: 'application/x-sqlite3' });
@@ -481,6 +695,7 @@
     pararRelogio();
     try { localStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ }
     jogo = new LIGA.Jogo(SQL); concluidas = new Set(); anim.ultima = null;
+    diario = diarioNovo(diario); salvarDiario();
     saida().innerHTML = ''; boasVindas(); $('narracao').innerHTML = '';
     atualizarTudo(); mostrarAba('clube');
   });
@@ -496,11 +711,12 @@
     SQL = S;
     const salvo = carregarSalvo();
     try { jogo = new LIGA.Jogo(SQL, salvo || undefined); } catch (e) { jogo = new LIGA.Jogo(SQL); }
+    carregarDiario();
     verificarMissoes(false);
     boasVindas();
     if (salvo) mensagemSistema(['Progresso anterior carregado deste navegador.'], 'info');
     atualizarTudo();
-    ta.focus();
+    if (!diario.apelido) abrirIdentificacao(); else ta.focus();
   }).catch(e => {
     saida().innerHTML = `<p class="msg erro">Não foi possível carregar o banco de dados no navegador (${esc(e.message || e)}). Se você abriu o arquivo direto do computador, publique no GitHub Pages ou use um servidor local, como explicado no README.</p>`;
   });

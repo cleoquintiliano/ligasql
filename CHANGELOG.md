@@ -2,6 +2,18 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.2.0] - 2026-11-19
+
+**Missões em capítulos, previsões, dicas e diário.** O jogo passa a seguir uma sequência didática de três aulas, com previsão antes de executar, dicas em três níveis, reflexões, conquistas e relatório para o professor.
+
+- Missões em três capítulos, um por aula: fundação do clube, gestão do clube e partida, análise e proteção de dados.
+- Cada missão com situação-problema, conceito, desafio e pergunta de previsão com retorno explicativo.
+- Dicas em três níveis (pista, modelo com lacunas, exemplo completo), liberadas só quando pedidas.
+- Reflexão ao fim de cada aula, com duas perguntas orientadoras.
+- Conquistas ligadas a conceitos, sem pontos nem ranking.
+- Aba Diário com progresso, estatísticas, erros por código e relatório para o professor (.txt).
+- Identificação por apelido e código da turma, sem dados pessoais.
+
 ## [0.1.0] - 2026-11-12
 
 **Primeira versão jogável no navegador.** Gestão de clube por SQL no navegador, com 15 missões, registro do clube pelo CREATE, permissões que impedem trapaça, LGPD na prática e partidas simuladas.
@@ -16,4 +28,5 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.2.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.2.0
 [0.1.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.1.0
