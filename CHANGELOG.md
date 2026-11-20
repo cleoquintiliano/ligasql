@@ -2,6 +2,17 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.3.0] - 2026-11-19
+
+**Missões só com DDL e DML, sem procedimentos.** Todas as missões passam a usar apenas comandos SQL padrão: registro automático do clube, contratação e dispensa por visões e rodada jogada por botão.
+
+- Registro automático do clube quando o banco cumpre o estatuto; SELECT * FROM v_pendencias mostra o que falta.
+- Contratar com INSERT INTO v_contratacoes (transação atômica).
+- Dispensar com DELETE FROM v_meu_elenco WHERE id = ...; sem WHERE, o banco recusa.
+- Botão Jogar a próxima rodada.
+- No intervalo: UPDATE v_minha_escalacao e UPDATE v_meu_clube SET tatica.
+- HELP lista os comandos do jogo; CALL continua aceito como tema avançado.
+
 ## [0.2.0] - 2026-11-19
 
 **Missões em capítulos, previsões, dicas e diário.** O jogo passa a seguir uma sequência didática de três aulas, com previsão antes de executar, dicas em três níveis, reflexões, conquistas e relatório para o professor.
@@ -28,5 +39,6 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.3.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.3.0
 [0.2.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.2.0
 [0.1.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.1.0

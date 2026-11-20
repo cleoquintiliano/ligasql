@@ -1,4 +1,4 @@
-# Liga SQL: gestão de clubes com SQL (demonstração v0.2)
+# Liga SQL: gestão de clubes com SQL (demonstração v0.3)
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
@@ -22,6 +22,17 @@ python3 -m http.server 8000
 
 e abra `http://localhost:8000`.
 
+## Novidades da versão 0.3
+
+Todas as missões usam apenas DDL e DML, sem procedimentos armazenados:
+
+- o clube é registrado automaticamente quando o banco cumpre o estatuto, e `SELECT * FROM v_pendencias;` mostra o que falta;
+- contratar: `INSERT INTO v_contratacoes (jogador_id) VALUES (id);` (a transação continua atômica);
+- dispensar: `DELETE FROM v_meu_elenco WHERE id = ...;` (sem WHERE, o banco recusa);
+- jogar a rodada: botão **Jogar a próxima rodada**, na aba Partida;
+- no intervalo: `UPDATE v_minha_escalacao SET jogador_id = entra WHERE jogador_id = sai;` e `UPDATE v_meu_clube SET tatica = 'ofensiva';`;
+- `HELP;` lista os comandos do jogo. Os comandos `CALL` continuam aceitos, como tema avançado.
+
 ## Novidades da versão 0.2
 
 A versão 0.2 aproxima o jogo da sequência didática de três aulas:
@@ -36,9 +47,9 @@ A versão 0.2 aproxima o jogo da sequência didática de três aulas:
 
 ## O que a demonstração tem
 
-- **15 missões** em sequência: `CREATE DATABASE`, `SELECT`, `CREATE TABLE`, `INSERT`, `CALL`, `UPDATE`, transação, escalação, `DELETE`, partida, `GROUP BY`, `ALTER TABLE` e LGPD.
-- **Fundação do clube pelo CREATE:** o estudante cria as tabelas `clube` e `estadio` seguindo o estatuto da federação. O procedimento `CALL registrar_clube();` confere a estrutura (chave primária, colunas obrigatórias, chave estrangeira, CHECK) e os dados, e devolve a lista de pendências.
-- **Permissões que impedem trapaça:** as tabelas do mundo são somente leitura. O estudante age por visões (`v_meu_clube`, `v_minha_escalacao`) e por procedimentos (`CALL contratar`, `CALL dispensar`, `CALL substituir`). Uma tentativa como `UPDATE jogadores SET finalizacao = 99;` recebe o erro 1142.
+- **15 missões** em sequência: `CREATE DATABASE`, `SELECT`, `CREATE TABLE`, `INSERT`, consulta de pendências, `UPDATE`, transação, escalação, `DELETE`, partida, `GROUP BY`, `ALTER TABLE` e LGPD.
+- **Fundação do clube pelo CREATE:** o estudante cria as tabelas `clube` e `estadio` seguindo o estatuto da federação. A federação confere a estrutura (chave primária, colunas obrigatórias, chave estrangeira, CHECK) e os dados a cada comando; `SELECT * FROM v_pendencias;` mostra a lista de pendências, e o registro é automático quando não há nenhuma.
+- **Permissões que impedem trapaça:** as tabelas do mundo são somente leitura. O estudante age por visões (`v_meu_clube`, `v_minha_escalacao`, `v_contratacoes`, `v_meu_elenco`), cujas regras são aplicadas pelo jogo. Uma tentativa como `UPDATE jogadores SET finalizacao = 99;` recebe o erro 1142.
 - **LGPD na prática:** a tabela `lesoes` guarda dado de saúde e tem acesso negado; o técnico consulta `v_disponibilidade`.
 - **Partidas simuladas** minuto a minuto, com campo 2D, narração e pausa no intervalo para substituições e mudança de tática pelo terminal. O motor usa atributos, tática, cansaço, moral, mando de campo e altitude.
 - **Temporadas:** 8 clubes, 7 rodadas por temporada, finanças semanais (salários, bilheteria, patrocínio, prêmios), evolução dos jovens, envelhecimento e aposentadoria.

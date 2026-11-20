@@ -1,4 +1,4 @@
-// Missões do Liga SQL v0.2, organizadas em três capítulos que correspondem às três aulas
+// Missões do Liga SQL v0.3, organizadas em três capítulos que correspondem às três aulas
 // da sequência didática. Cada missão tem: situação-problema (narrativa), conceito, desafio,
 // pergunta de previsão (opcional) e três níveis de dica (pista, modelo com lacunas, exemplo).
 (function (raiz) {
@@ -84,17 +84,17 @@
       feito: j => contar(j, 'clube') >= 1 && contar(j, 'estadio') >= 1
     },
     {
-      id: 'registrar', capitulo: 1, comando: 'CALL',
-      titulo: 'Registre o clube na federação',
-      situacao: 'A federação vai examinar o seu banco antes de aceitar o clube no campeonato.',
-      conceito: 'Um procedimento armazenado (stored procedure) é um conjunto de comandos guardado no banco e chamado pelo nome com CALL. O procedimento da federação lê o dicionário de dados (a descrição das suas tabelas) e confere estrutura e conteúdo.',
-      desafio: 'Chame o registro. Se houver pendências, leia cada uma, corrija com ALTER TABLE, UPDATE ou DELETE e tente de novo.',
-      previsao: { pergunta: 'O que a federação confere no registro?', opcoes: ['Apenas se os dados foram digitados sem erro de português', 'A estrutura das tabelas (chaves, tipos, regras) e os dados inseridos', 'Somente se o clube tem um estádio grande'], correta: 1,
-        explicacao: 'O registro verifica o projeto físico do banco (chaves, restrições) e os dados (um clube, uma sigla de 3 letras, capacidade dentro do limite).' },
-      dicas: ['Procedimentos são chamados com CALL nome(); mesmo quando não recebem parâmetros.',
-        'CALL ______________();',
-        'CALL registrar_clube();'],
-      feito: j => j.metaNum('registrado') === 1
+      id: 'registrar', capitulo: 1, comando: 'SELECT na visão de pendências',
+      titulo: 'Confira as pendências na federação',
+      situacao: 'A federação examina o seu banco a cada comando e só aceita o clube quando todo o estatuto estiver cumprido.',
+      conceito: 'O SGBD guarda a descrição das suas tabelas (o dicionário de dados): colunas, tipos, chaves e regras. A federação lê essa descrição e os dados inseridos. A visão v_pendencias mostra o que ainda falta; quando não há pendências, o registro é aprovado.',
+      desafio: 'Consulte as pendências. Se houver alguma, leia cada uma, corrija com ALTER TABLE, UPDATE ou DELETE e consulte de novo.',
+      previsao: { pergunta: 'O que a federação confere antes de aprovar o clube?', opcoes: ['Apenas se os dados foram digitados sem erro de português', 'A estrutura das tabelas (chaves, tipos, regras) e os dados inseridos', 'Somente se o clube tem um estádio grande'], correta: 1,
+        explicacao: 'A conferência verifica o projeto físico do banco (chaves, restrições) e os dados (um clube, uma sigla de 3 letras, capacidade dentro do limite).' },
+      dicas: ['Uma visão se consulta como uma tabela, com SELECT.',
+        'SELECT * FROM ____________;',
+        'SELECT * FROM v_pendencias;'],
+      feito: j => j.metaNum('registrado') === 1 && j.metaNum('viu_pendencias') === 1
     },
     // ---------- Capítulo 2 ----------
     {
@@ -124,16 +124,16 @@
       feito: j => { const c = j.q1('SELECT preco_ingresso FROM clubes WHERE id = 1'); return !!c && c.preco_ingresso !== 30; }
     },
     {
-      id: 'contratar', capitulo: 2, comando: 'CALL ... transação',
+      id: 'contratar', capitulo: 2, comando: 'INSERT com transação',
       titulo: 'Contrate um reforço',
       situacao: 'O time precisa de um atacante, mas a verba é limitada. A contratação precisa ser justificada com dados.',
-      conceito: 'Uma transação agrupa vários comandos que só fazem sentido juntos: o jogador muda de clube, o dinheiro sai de um clube e entra no outro. Pela atomicidade, ou tudo acontece, ou nada acontece (COMMIT confirma, ROLLBACK desfaz).',
-      desafio: 'Procure no mercado com SELECT e filtros que caibam no seu orçamento. Contrate o jogador escolhido.',
+      conceito: 'Uma transação agrupa vários comandos que só fazem sentido juntos: o jogador muda de clube, o dinheiro sai de um clube e entra no outro. Pela atomicidade, ou tudo acontece, ou nada acontece (COMMIT confirma, ROLLBACK desfaz). O INSERT na visão v_contratacoes dispara essa transação.',
+      desafio: 'Procure no mercado com SELECT e filtros que caibam no seu orçamento. Contrate o jogador escolhido inserindo o id dele em v_contratacoes.',
       previsao: { pergunta: 'Se o saldo não for suficiente no meio de uma contratação, o que a transação garante?', opcoes: ['O jogador muda de clube e a dívida fica para depois', 'Nada é gravado: o banco volta ao estado anterior', 'Só o dinheiro é descontado'], correta: 1,
         explicacao: 'Atomicidade: as operações da transação são confirmadas juntas ou desfeitas juntas.' },
-      dicas: ['Consulte v_mercado filtrando posição e custo_contratacao. Depois use CALL contratar(id);',
-        "SELECT id, nome, posicao, idade, geral, custo_contratacao\nFROM v_mercado\nWHERE posicao = '___' AND custo_contratacao < _______\nORDER BY geral DESC;\n\nCALL contratar(__);",
-        "SELECT id, nome, posicao, idade, geral, custo_contratacao\nFROM v_mercado\nWHERE posicao = 'ATA' AND custo_contratacao < 3000000\nORDER BY geral DESC;\n\nCALL contratar(ID_DO_JOGADOR);"],
+      dicas: ['Consulte v_mercado filtrando posição e custo_contratacao. Depois insira o id escolhido em v_contratacoes.',
+        "SELECT id, nome, posicao, idade, geral, custo_contratacao\nFROM v_mercado\nWHERE posicao = '___' AND custo_contratacao < _______\nORDER BY geral DESC;\n\nINSERT INTO v_contratacoes (jogador_id) VALUES (__);",
+        "SELECT id, nome, posicao, idade, geral, custo_contratacao\nFROM v_mercado\nWHERE posicao = 'ATA' AND custo_contratacao < 3000000\nORDER BY geral DESC;\n\nINSERT INTO v_contratacoes (jogador_id) VALUES (ID_DO_JOGADOR);"],
       feito: j => j.metaNum('contratacoes') >= 1
     },
     {
@@ -148,28 +148,28 @@
       feito: j => { const id = j.metaNum('ultima_contratacao'); return !!id && !!j.q1('SELECT 1 FROM escalacoes WHERE jogador_id = ?', [id]); }
     },
     {
-      id: 'dispensar', capitulo: 2, comando: 'DELETE com regra',
+      id: 'dispensar', capitulo: 2, comando: 'DELETE com WHERE',
       titulo: 'Enxugue o elenco',
       situacao: 'A folha salarial ficou pesada. Um jogador que quase não entra em campo pode ser dispensado, mas o contrato prevê multa.',
-      conceito: 'O D do CRUD é apagar. Em sistemas reais, nem tudo é apagado com DELETE: o histórico precisa ser preservado e as regras de negócio aplicadas. Aqui o contrato termina, a multa é paga e o jogador volta ao mercado.',
-      desafio: 'Encontre um reserva com geral baixo e salário alto e dispense-o.',
-      previsao: { pergunta: 'Por que dispensar não é um DELETE FROM jogadores?', opcoes: ['Porque o jogador continua existindo no mundo, com histórico, só que sem clube', 'Porque o SQL não tem o comando DELETE', 'Porque jogadores nunca podem sair do elenco'], correta: 0,
-        explicacao: 'Apagar o jogador quebraria o histórico de partidas e eventos que apontam para ele. A dispensa altera o vínculo e registra a multa.' },
-      dicas: ["Filtre os reservas (situacao = 'reserva') em v_meu_elenco e ordene por geral.",
-        "SELECT id, nome, geral, salario_semanal FROM v_meu_elenco\nWHERE situacao = '_______'\nORDER BY _____;\n\nCALL dispensar(__);",
-        "SELECT id, nome, geral, salario_semanal FROM v_meu_elenco\nWHERE situacao = 'reserva'\nORDER BY geral;\n\nCALL dispensar(ID_DO_JOGADOR);"],
+      conceito: 'O D do CRUD é apagar. Em v_meu_elenco, o DELETE com WHERE id = ... encerra o contrato: um gatilho registra a multa e devolve o jogador ao mercado, preservando o histórico. Sem WHERE, o banco recusa o comando.',
+      desafio: 'Encontre um reserva com geral baixo e salário alto e dispense-o com DELETE.',
+      previsao: { pergunta: 'Por que o jogador dispensado não some da tabela jogadores?', opcoes: ['Porque ele continua existindo no mundo, com histórico, só que sem clube', 'Porque o SQL não tem o comando DELETE', 'Porque jogadores nunca podem sair do elenco'], correta: 0,
+        explicacao: 'Apagar o jogador quebraria o histórico de partidas e eventos que apontam para ele (integridade referencial). A dispensa desfaz o vínculo com o clube e registra a multa.' },
+      dicas: ["Filtre os reservas (situacao = 'reserva') em v_meu_elenco e ordene por geral. Depois apague um jogador pelo id.",
+        "SELECT id, nome, geral, salario_semanal FROM v_meu_elenco\nWHERE situacao = '_______'\nORDER BY _____;\n\nDELETE FROM v_meu_elenco WHERE id = __;",
+        "SELECT id, nome, geral, salario_semanal FROM v_meu_elenco\nWHERE situacao = 'reserva'\nORDER BY geral;\n\nDELETE FROM v_meu_elenco WHERE id = ID_DO_JOGADOR;"],
       feito: j => j.metaNum('dispensas') >= 1
     },
     // ---------- Capítulo 3 ----------
     {
-      id: 'jogar', capitulo: 3, comando: 'CALL',
+      id: 'jogar', capitulo: 3, comando: 'UPDATE durante a partida',
       titulo: 'Jogue uma rodada como técnico',
       situacao: 'Chegou o dia do jogo. No intervalo, o técnico pode mudar a tática e substituir jogadores cansados.',
-      conceito: 'A partida é simulada por um modelo computacional que usa os dados do banco: atributos, tática, condição física, moral e mando de campo. Cada lance vira uma linha na tabela eventos_partida.',
-      desafio: 'Jogue a rodada. No intervalo, observe a condição física (barras abaixo do campo) e faça pelo menos uma decisão pelo terminal.',
-      dicas: ['O procedimento que inicia a rodada se chama jogar_rodada.',
-        "CALL jogar_rodada();\n\n-- no intervalo:\nCALL substituir(___, ___);\nCALL definir_tatica('________');",
-        "CALL jogar_rodada();\n\n-- no intervalo:\nCALL substituir(ID_QUE_SAI, ID_QUE_ENTRA);\nCALL definir_tatica('ofensiva');"],
+      conceito: 'A partida é simulada por um modelo computacional que usa os dados do banco: atributos, tática, condição física, moral e mando de campo. Cada lance vira uma linha na tabela eventos_partida. No intervalo, as decisões são UPDATE nas visões do clube.',
+      desafio: 'Clique em Jogar a próxima rodada, na aba Partida. No intervalo, observe a condição física (lista abaixo do campo) e faça pelo menos uma decisão pelo terminal.',
+      dicas: ['Substituir é trocar o jogador_id na escalação; a tática fica em v_meu_clube.',
+        "-- no intervalo:\nUPDATE v_minha_escalacao SET jogador_id = ___ WHERE jogador_id = ___;\nUPDATE v_meu_clube SET tatica = '________';",
+        "-- no intervalo:\nUPDATE v_minha_escalacao SET jogador_id = ID_QUE_ENTRA WHERE jogador_id = ID_QUE_SAI;\nUPDATE v_meu_clube SET tatica = 'ofensiva';"],
       feito: j => j.metaNum('rodada') >= 1 || j.metaNum('temporada') > 1
     },
     {

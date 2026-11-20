@@ -1,7 +1,7 @@
 // Interface: terminal, missões, painel do clube, partida animada, mapa e esquema.
 (function () {
   const $ = id => document.getElementById(id);
-  const CHAVE = 'liga-sql-v1';
+  const CHAVE = 'liga-sql-v3';
   const reduzirMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let SQL, jogo;
   let concluidas = new Set();
@@ -68,8 +68,8 @@
   }
 
   // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
-  const CHAVE_DIARIO = 'liga-sql-diario-v2';
-  const VERSAO = '0.2';
+  const CHAVE_DIARIO = 'liga-sql-diario-v3';
+  const VERSAO = '0.3';
   const SIGNIFICADO_ERRO = {
     1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
     1054: 'coluna desconhecida', 1060: 'coluna duplicada', 1062: 'chave primária duplicada', 1064: 'erro de sintaxe',
@@ -166,6 +166,22 @@
     atualizarTudo();
     if (eventos.includes('partida')) iniciarAnimacao();
   }
+
+  function jogarRodadaBotao() {
+    if (jogo.partida) return;
+    const texto = '-- botão: Jogar a próxima rodada';
+    const resultados = jogo.jogarRodada();
+    resultados.forEach(r => { r.comando = texto; });
+    adicionarBloco(texto, resultados.map(htmlResultado).join(''));
+    registrarExecucao(texto, resultados, false);
+    salvar();
+    atualizarTudo();
+    if (resultados.some(r => r.tipo === 'evento' && r.evento === 'partida')) { mostrarAba('partida'); iniciarAnimacao(); }
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-acao="jogar"]');
+    if (b) { ev.preventDefault(); jogarRodadaBotao(); }
+  });
 
   // ---------- missões ----------
   function verificarMissoes(anunciar) {
@@ -380,7 +396,7 @@
         <div><dt>Ingresso</dt><dd>${moeda(c.preco_ingresso)}</dd></div>
         <div><dt>Tática</dt><dd>${esc(c.tatica)}</dd></div>
       </dl>
-      <p class="nota">${r.proximo ? `Próximo jogo, rodada ${r.proximo.rodada}: ${esc(r.proximo.mandante)} x ${esc(r.proximo.visitante)}. Use <code>CALL jogar_rodada();</code>` : ''}</p>
+      <p class="nota">${r.proximo ? `Próximo jogo, rodada ${r.proximo.rodada}: ${esc(r.proximo.mandante)} x ${esc(r.proximo.visitante)}. Clique em <button type="button" class="primario" data-acao="jogar">Jogar a próxima rodada</button>` : ''}</p>
       <h3 class="subtitulo">Classificação</h3>
       <table class="tabela-painel"><thead><tr><th class="num">#</th><th>Clube</th><th class="num">Pts</th><th class="num">J</th><th class="num">SG</th></tr></thead><tbody>${cls}</tbody></table>
       <h3 class="subtitulo">Últimos lançamentos</h3>
@@ -561,8 +577,8 @@
   function mostrarIntervalo() {
     const a = $('campoAviso');
     a.hidden = false;
-    a.innerHTML = `<h3>Intervalo</h3><p>Use o terminal para trocar jogadores e a tática. Os ids estão na lista abaixo do campo.</p>
-      <p><code>CALL substituir(sai, entra);</code><br><code>CALL definir_tatica('ofensiva');</code></p>
+    a.innerHTML = `<h3>Intervalo</h3><p>Decida pelo terminal. Os ids estão na lista abaixo do campo.</p>
+      <p>Substituição: <code>UPDATE v_minha_escalacao</code><br>Tática: <code>UPDATE v_meu_clube</code></p>
       <button type="button" class="primario" id="btnSegundoTempo">Começar o segundo tempo</button>`;
     $('btnSegundoTempo').addEventListener('click', () => { a.hidden = true; jogo.partida.retomar(); iniciarRelogio(); });
     mensagemSistema(['Intervalo. Esta é a hora de trocar jogadores e a tática pelo terminal.'], 'aviso');
@@ -625,7 +641,7 @@
     $('controlesPartida').hidden = true;
     $('mCasa').textContent = '-'; $('mFora').textContent = '-'; $('mGols').textContent = '0 x 0'; $('mMinuto').textContent = "0'";
     const a = $('campoAviso'); a.hidden = false;
-    a.innerHTML = `<h3>Nenhuma partida agora</h3><p>${jogo.metaNum('registrado') === 1 ? 'Use CALL jogar_rodada(); no terminal para jogar a próxima rodada.' : 'Primeiro funde e registre o clube.'}</p>`;
+    a.innerHTML = `<h3>Nenhuma partida agora</h3><p>${jogo.metaNum('registrado') === 1 ? 'Quando a escalação estiver pronta, comece o jogo.</p><p><button type="button" class="primario" data-acao="jogar">Jogar a próxima rodada</button>' : 'Primeiro funde e registre o clube.'}</p>`;
   }
 
   // ---------- abas ----------
@@ -676,7 +692,7 @@
     }
   });
   $('btnExecutar').addEventListener('click', () => executar(ta.value));
-  $('btnAjuda').addEventListener('click', () => executar('CALL ajuda();'));
+  $('btnAjuda').addEventListener('click', () => executar('HELP;'));
   $('btnLimpar').addEventListener('click', () => { saida().innerHTML = ''; });
   $('btnDesfazer').addEventListener('click', () => {
     const erro = jogo.desfazer();

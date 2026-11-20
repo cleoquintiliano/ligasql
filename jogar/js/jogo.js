@@ -8,7 +8,7 @@
   const ALUNO = 1;
   const TABELAS_MUNDO = ['cidades', 'clubes', 'jogadores', 'escalacoes', 'partidas', 'eventos_partida',
     'eventos_jogador', 'lesoes', 'lancamentos', '_jogo', '_potencial'];
-  const VISOES = ['v_meu_clube', 'v_meu_elenco', 'v_mercado', 'v_minha_escalacao', 'v_classificacao',
+  const VISOES = ['v_meu_clube', 'v_contratacoes', 'v_meu_elenco', 'v_mercado', 'v_minha_escalacao', 'v_classificacao',
     'v_calendario', 'v_extrato', 'v_disponibilidade', 'v_rodada'];
 
   const GERAL = `CAST(CASE j.posicao
@@ -77,7 +77,7 @@
     UPDATE clubes SET preco_ingresso = NEW.preco_ingresso, tatica = NEW.tatica WHERE id = OLD.id;
   END;
   CREATE TRIGGER v_meu_clube_ins INSTEAD OF INSERT ON v_meu_clube BEGIN
-    SELECT RAISE(ABORT, 'Permissão negada: o clube é criado pela fundação (CALL registrar_clube), não por INSERT nesta visão.');
+    SELECT RAISE(ABORT, 'Permissão negada: o clube nasce da fundação (tabelas clube e estadio aprovadas pela federação), não por INSERT nesta visão.');
   END;
   CREATE TRIGGER v_meu_clube_del INSTEAD OF DELETE ON v_meu_clube BEGIN
     SELECT RAISE(ABORT, 'Permissão negada: não é possível apagar o seu clube.');
@@ -91,6 +91,29 @@
            CASE WHEN EXISTS (SELECT 1 FROM lesoes l WHERE l.jogador_id = j.id) THEN 'indisponível' ELSE 'disponível' END AS disponibilidade
     FROM jogadores j LEFT JOIN escalacoes e ON e.jogador_id = j.id
     WHERE j.clube_id = ${ALUNO} AND j.aposentado = 0;
+  CREATE TRIGGER v_meu_elenco_del INSTEAD OF DELETE ON v_meu_elenco BEGIN
+    SELECT RAISE(ABORT, 'Para dispensar, apague um jogador por vez: DELETE FROM v_meu_elenco WHERE id = (id do jogador);');
+  END;
+  CREATE TRIGGER v_meu_elenco_upd INSTEAD OF UPDATE ON v_meu_elenco BEGIN
+    SELECT RAISE(ABORT, 'Permissão negada: os atributos dos jogadores mudam com os jogos e o tempo, não por UPDATE.');
+  END;
+  CREATE TRIGGER v_meu_elenco_ins INSTEAD OF INSERT ON v_meu_elenco BEGIN
+    SELECT RAISE(ABORT, 'Para trazer um jogador, contrate: INSERT INTO v_contratacoes (jogador_id) VALUES (id);');
+  END;
+
+  CREATE VIEW v_contratacoes AS
+    SELECT ej.jogador_id, j.nome, j.posicao, ej.temporada, ej.rodada
+    FROM eventos_jogador ej JOIN jogadores j ON j.id = ej.jogador_id
+    WHERE ej.tipo = 'transferência' AND ej.descricao = 'Contratado pelo seu clube';
+  CREATE TRIGGER v_contratacoes_ins INSTEAD OF INSERT ON v_contratacoes BEGIN
+    SELECT RAISE(ABORT, 'Para contratar, informe só o jogador: INSERT INTO v_contratacoes (jogador_id) VALUES (id);');
+  END;
+  CREATE TRIGGER v_contratacoes_upd INSTEAD OF UPDATE ON v_contratacoes BEGIN
+    SELECT RAISE(ABORT, 'Permissão negada: o histórico de contratações não pode ser alterado.');
+  END;
+  CREATE TRIGGER v_contratacoes_del INSTEAD OF DELETE ON v_contratacoes BEGIN
+    SELECT RAISE(ABORT, 'Permissão negada: o histórico de contratações não pode ser apagado. Para tirar um jogador do elenco, use DELETE FROM v_meu_elenco WHERE id = ...;');
+  END;
 
   CREATE VIEW v_mercado AS
     SELECT j.id, j.nome, j.posicao, j.idade, ${GERAL} AS geral,
@@ -364,6 +387,10 @@
           break;
         }
       }
+      if (partes.some(p => !leitura.test(p)) && saida.length && saida[saida.length - 1].nivel !== 'erro') {
+        const ult = saida[saida.length - 1].comando;
+        for (const x of this.tentarRegistroAutomatico()) { x.comando = ult; saida.push(x); }
+      }
       return saida;
     }
 
@@ -413,16 +440,24 @@
       if ((m = s.match(/^CALL\s+(\w+)\s*\(([\s\S]*)\)\s*$/i))) {
         const nome = m[1].toLowerCase();
         const proc = this.procedimentos()[nome];
-        if (!proc) throw new ErroSQL(1305, `O procedimento ${m[1]} não existe. Use CALL ajuda(); para ver a lista.`);
+        if (!proc) throw new ErroSQL(1305, `O procedimento ${m[1]} não existe. Use HELP; para ver os comandos do jogo.`);
         return proc(...dividirArgumentos(m[2]));
       }
 
+      if (/^HELP(\s+\w+)?$/i.test(s)) return this.procedimentos().ajuda();
+      if (/^SELECT\s+\*\s+FROM\s+v_pendencias$/i.test(s)) return this.consultarPendencias();
+      if ((m = s.match(/^INSERT\s+INTO\s+v_contratacoes\s*\(\s*jogador_id\s*\)\s*VALUES\s*\(\s*(\d+)\s*\)$/i))) return this.procedimentos().contratar(m[1]);
+      if ((m = s.match(/^DELETE\s+FROM\s+v_meu_elenco\s+WHERE\s+id\s*=\s*(\d+)$/i))) return this.procedimentos().dispensar(m[1]);
+      if (this.partida && !this.partida.encerrada) {
+        if ((m = s.match(/^UPDATE\s+v_minha_escalacao\s+SET\s+jogador_id\s*=\s*(\d+)\s+WHERE\s+jogador_id\s*=\s*(\d+)$/i))) return this.procedimentos().substituir(m[2], m[1]);
+        if ((m = s.match(/^UPDATE\s+v_meu_clube\s+SET\s+tatica\s*=\s*'([\w-]+)'$/i))) return this.procedimentos().definir_tatica(m[1]);
+      }
       this.verificarPermissao(s);
       const { sql: t, notas } = traduzir(s);
       if (/^ALTER\s+TABLE\s+\S+\s+(MODIFY|CHANGE)\b/i.test(t))
         throw new ErroSQL(1064, 'ALTER TABLE ... MODIFY e CHANGE existem no MySQL, mas não no SQLite desta demonstração. Aqui use ADD COLUMN, RENAME COLUMN ou DROP COLUMN.');
       if (this.partida && /^\s*(INSERT|UPDATE|DELETE)\b/i.test(t) && /v_minha_escalacao/i.test(t))
-        throw new ErroSQL(1644, 'A partida está em andamento: para mudar quem joga, use CALL substituir(sai, entra).');
+        throw new ErroSQL(1644, 'A partida está em andamento: para substituir, use UPDATE v_minha_escalacao SET jogador_id = (quem entra) WHERE jogador_id = (quem sai);');
 
       const res = this.db.exec(t);
       const alterou = this.db.getRowsModified();
@@ -467,13 +502,13 @@
         const op = m[1].split(/\s+/)[0], alvo = m[2];
         if (TABELAS_MUNDO.includes(alvo)) {
           const nomes = { insert: 'inserir dados', replace: 'inserir dados', update: 'alterar dados', delete: 'apagar dados', drop: 'apagar', alter: 'alterar a estrutura', truncate: 'esvaziar' };
-          throw new ErroSQL(1142, `Permissão negada: o seu usuário não pode ${nomes[op] || op} na tabela ${alvo}. Ela pertence ao mundo do jogo e só o motor altera. Use as visões v_... ou os procedimentos CALL (veja CALL ajuda();).`);
+          throw new ErroSQL(1142, `Permissão negada: o seu usuário não pode ${nomes[op] || op} na tabela ${alvo}. Ela pertence ao mundo do jogo e só o motor altera. Use as visões v_... (veja HELP;).`);
         }
         if (VISOES.includes(alvo) && (op === 'drop' || op === 'alter'))
           throw new ErroSQL(1142, `Permissão negada: a visão ${alvo} pertence ao mundo do jogo e não pode ser apagada ou alterada.`);
         if (op === 'update' || op === 'delete' || op === 'insert' || op === 'replace') {
-          if (VISOES.includes(alvo) && !['v_meu_clube', 'v_minha_escalacao'].includes(alvo))
-            throw new ErroSQL(1288, `A visão ${alvo} é só para consulta. As visões que aceitam alteração são v_meu_clube e v_minha_escalacao.`);
+          if (VISOES.includes(alvo) && !['v_meu_clube', 'v_minha_escalacao', 'v_meu_elenco', 'v_contratacoes'].includes(alvo))
+            throw new ErroSQL(1288, `A visão ${alvo} é só para consulta. As visões que aceitam alteração são v_meu_clube, v_minha_escalacao, v_contratacoes (INSERT) e v_meu_elenco (DELETE).`);
         }
       }
       if (/^\s*create\s+trigger\b/.test(baixo)) {
@@ -496,26 +531,24 @@
     // ---- procedimentos (CALL) ----
     procedimentos() {
       const msg = (texto, nivel = 'ok') => ({ tipo: 'mensagem', nivel, texto });
-      const exigirRegistro = () => { if (this.metaNum('registrado') !== 1) throw new ErroSQL(1644, 'O clube ainda não foi registrado na federação. Termine a fundação e use CALL registrar_clube();'); };
+      const exigirRegistro = () => { if (this.metaNum('registrado') !== 1) throw new ErroSQL(1644, 'O clube ainda não foi registrado na federação. Termine a fundação e consulte SELECT * FROM v_pendencias;'); };
       const exigirSemPartida = () => { if (this.partida) throw new ErroSQL(1644, 'Há uma partida em andamento. Termine a partida antes.'); };
       const jogadorDe = id => this.q1('SELECT * FROM jogadores WHERE id = ? AND aposentado = 0', [id]);
       return {
         ajuda: () => [{ tipo: 'tabela', colunas: ['comando', 'para que serve'], linhas: [
-          ['CALL registrar_clube();', 'Envia o seu banco para a federação conferir e registrar o clube'],
-          ['CALL contratar(id);', 'Contrata um jogador listado em v_mercado (transação)'],
-          ['CALL dispensar(id);', 'Rescinde o contrato de um jogador do seu elenco (paga multa)'],
-          ['CALL escalacao_automatica();', 'O auxiliar monta os 11 titulares com os melhores disponíveis'],
-          ["CALL definir_tatica('ofensiva');", 'Muda a tática: equilibrada, ofensiva, defensiva, contra-ataque, pressao_alta'],
-          ['CALL jogar_rodada();', 'Joga a próxima rodada; a sua partida aparece na aba Partida'],
-          ['CALL substituir(sai, entra);', 'Durante a partida: troca um titular por um reserva (ids)'],
           ['SHOW TABLES; DESCRIBE tabela;', 'Mostra as tabelas e as colunas de uma tabela'],
+          ['SELECT * FROM v_pendencias;', 'Mostra o que falta para a federação aprovar o seu clube'],
           ['v_meu_clube', 'Seu clube e saldo (UPDATE em preco_ingresso e tatica)'],
           ['v_meu_elenco, v_disponibilidade', 'Seus jogadores e quem está disponível'],
-          ['v_minha_escalacao', 'Seus 11 titulares (INSERT, UPDATE e DELETE)'],
+          ['INSERT INTO v_contratacoes (jogador_id) VALUES (id);', 'Contrata um jogador listado em v_mercado (transação)'],
+          ['DELETE FROM v_meu_elenco WHERE id = ...;', 'Dispensa um jogador do seu elenco (paga multa)'],
+          ['v_minha_escalacao', 'Seus 11 titulares (INSERT, UPDATE e DELETE); na partida, UPDATE faz a substituição'],
           ['v_mercado', 'Jogadores que podem ser contratados'],
           ['v_classificacao, v_calendario, v_rodada', 'Tabela do campeonato e jogos'],
           ['v_extrato', 'Todas as entradas e saídas de dinheiro do seu clube'],
-          ['eventos_partida, eventos_jogador', 'Lance a lance das partidas e histórico dos jogadores (SELECT)']
+          ['eventos_partida, eventos_jogador', 'Lance a lance das partidas e histórico dos jogadores (SELECT)'],
+          ['Botão Jogar a próxima rodada', 'Na aba Partida: joga a rodada; no intervalo, decida pelo terminal'],
+          ['CALL ...', 'Procedimentos armazenados (tema avançado): registrar_clube, contratar, dispensar, jogar_rodada, substituir, definir_tatica']
         ] }],
 
         registrar_clube: () => this.registrarClube(),
@@ -606,6 +639,25 @@
       };
     }
 
+    consultarPendencias() {
+      this.meta('viu_pendencias', 1);
+      if (this.metaNum('registrado') === 1) return [{ tipo: 'tabela', colunas: ['nº', 'pendência', 'como corrigir'], linhas: [] }, { tipo: 'mensagem', nivel: 'ok', texto: 'Nenhuma pendência: o seu clube já está registrado na federação.' }];
+      return this.registrarClube().map(x => (x.tipo === 'mensagem' && x.nivel === 'erro') ? Object.assign({}, x, { nivel: 'aviso', codigo: undefined }) : x);
+    }
+
+    tentarRegistroAutomatico() {
+      if (this.metaNum('registrado') === 1 || !this.existeTabela('clube') || !this.existeTabela('estadio')) return [];
+      try {
+        const r = this.registrarClube();
+        return this.metaNum('registrado') === 1 ? r : [];
+      } catch (e) { return []; }
+    }
+
+    jogarRodada() {
+      try { return this.procedimentos().jogar_rodada(); }
+      catch (e) { return [{ tipo: 'mensagem', nivel: 'erro', codigo: e.codigo, texto: e.message }]; }
+    }
+
     saldo(clubeId) { return this.q1('SELECT COALESCE(SUM(valor), 0) AS s FROM lancamentos WHERE clube_id = ?', [clubeId]).s; }
 
     // ---- registro do clube (validação do estatuto) ----
@@ -666,7 +718,7 @@
       }
       if (pend.length) {
         return [
-          { tipo: 'mensagem', nivel: 'erro', codigo: 1644, texto: `Registro recusado pela federação: ${pend.length} pendência(s). Corrija e chame CALL registrar_clube(); de novo.` },
+          { tipo: 'mensagem', nivel: 'erro', codigo: 1644, texto: `A federação encontrou ${pend.length} pendência(s). Corrija: a conferência é refeita a cada comando.` },
           { tipo: 'tabela', colunas: ['nº', 'pendência', 'como corrigir'], linhas: pend }
         ];
       }
@@ -771,7 +823,7 @@
       this.rodadaPendente = { temporada, rodada, partidas };
       const minha = this.partida;
       const saida = avisos.map(a => ({ tipo: 'mensagem', nivel: 'aviso', texto: a }));
-      saida.push({ tipo: 'mensagem', nivel: 'ok', texto: `Rodada ${rodada}: ${minha.times[0].nome} x ${minha.times[1].nome}. A partida começou na aba Partida. No intervalo você pode usar CALL substituir(sai, entra); e CALL definir_tatica('...');` });
+      saida.push({ tipo: 'mensagem', nivel: 'ok', texto: `Rodada ${rodada}: ${minha.times[0].nome} x ${minha.times[1].nome}. A partida começou na aba Partida. No intervalo, decida pelo terminal: UPDATE v_minha_escalacao (substituição) e UPDATE v_meu_clube SET tatica = '...';` });
       saida.push({ tipo: 'evento', evento: 'partida' });
       return saida;
     }
