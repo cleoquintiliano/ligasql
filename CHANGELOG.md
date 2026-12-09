@@ -2,6 +2,18 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.4.0] - 2026-12-09
+
+**Cinco categorias de comandos SQL.** O percurso passa a seguir as cinco categorias (DDL, DML, DQL, DCL, TCL), com diagnóstico de pré-requisitos, DCL e TCL reais no jogo e guia de comandos.
+
+- Módulos na ordem DDL, DML, DQL, DCL e TCL, com a categoria sempre visível e marcada em cada comando do terminal.
+- Módulo 0 com diagnóstico de pré-requisitos (P1 a P4), sem nota.
+- 28 missões; uma missão só conclui quando os módulos anteriores estão completos.
+- DCL simulado: CREATE USER, GRANT, REVOKE, SHOW GRANTS e a visão v_permissoes.
+- TCL com transações reais: START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT e commit implícito em DDL.
+- Aba Guia com definições, sintaxe, exemplos e erros comuns de cada categoria, e versão para imprimir.
+- Referências bibliográficas verificadas no guia.
+
 ## [0.3.0] - 2026-11-19
 
 **Missões só com DDL e DML, sem procedimentos.** Todas as missões passam a usar apenas comandos SQL padrão: registro automático do clube, contratação e dispensa por visões e rodada jogada por botão.
@@ -39,6 +51,7 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.4.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.0
 [0.3.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.3.0
 [0.2.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.2.0
 [0.1.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.1.0

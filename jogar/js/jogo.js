@@ -7,9 +7,12 @@
 
   const ALUNO = 1;
   const TABELAS_MUNDO = ['cidades', 'clubes', 'jogadores', 'escalacoes', 'partidas', 'eventos_partida',
-    'eventos_jogador', 'lesoes', 'lancamentos', '_jogo', '_potencial'];
+    'eventos_jogador', 'lesoes', 'lancamentos', '_jogo', '_potencial', '_usuarios', '_privilegios'];
+  const CONTAS_RESERVADAS = ['tecnico', 'medico', 'root', 'federacao'];
+  const PRIV_VALIDOS = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
+  const FLAG_PERSISTENTE = /^(viu|usou|analisou|tentou|criou)_/;
   const VISOES = ['v_meu_clube', 'v_contratacoes', 'v_meu_elenco', 'v_mercado', 'v_minha_escalacao', 'v_classificacao',
-    'v_calendario', 'v_extrato', 'v_disponibilidade', 'v_rodada'];
+    'v_calendario', 'v_extrato', 'v_disponibilidade', 'v_rodada', 'v_permissoes'];
 
   const GERAL = `CAST(CASE j.posicao
       WHEN 'GOL' THEN j.reflexos * 0.8 + j.passe * 0.2
@@ -57,6 +60,14 @@
   CREATE TABLE lancamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, clube_id INTEGER NOT NULL REFERENCES clubes(id),
     temporada INTEGER, rodada INTEGER, tipo TEXT NOT NULL, valor INTEGER NOT NULL, descricao TEXT);
+  CREATE TABLE _usuarios (usuario TEXT NOT NULL, host TEXT NOT NULL DEFAULT 'localhost', criado_por TEXT, PRIMARY KEY (usuario, host));
+  CREATE TABLE _privilegios (usuario TEXT NOT NULL, host TEXT NOT NULL, privilegio TEXT NOT NULL, objeto TEXT NOT NULL,
+    com_grant INTEGER NOT NULL DEFAULT 0, concedido_por TEXT, PRIMARY KEY (usuario, host, privilegio, objeto));
+  INSERT INTO _usuarios VALUES ('tecnico', 'localhost', 'federação'), ('medico', 'localhost', 'federação');
+  INSERT INTO _privilegios VALUES ('medico', 'localhost', 'SELECT', 'lesoes', 0, 'federação');
+  CREATE VIEW v_permissoes AS
+    SELECT usuario, host, privilegio, objeto, CASE com_grant WHEN 1 THEN 'sim' ELSE 'não' END AS pode_repassar, concedido_por
+    FROM _privilegios;
 
   CREATE VIEW v_meu_clube AS
     SELECT c.id, c.nome, c.sigla, ci.nome AS cidade, ci.pais, c.estadio, c.capacidade,
@@ -297,11 +308,28 @@
         return l ? l.valor : null;
       }
       this.run('INSERT INTO _jogo (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor', [chave, String(valor)]);
+      if (this.txAberta && FLAG_PERSISTENTE.test(chave)) (this.flagsTx = this.flagsTx || {})[chave] = String(valor);
     }
     metaNum(chave) { return Number(this.meta(chave) || 0); }
     existeTabela(nome) { return !!this.q1("SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND lower(name) = lower(?)", [nome]); }
     colunas(tabela) { return this.q(`PRAGMA table_info("${tabela.replace(/"/g, '')}")`); }
-    exportar() { const b = this.db.export(); this.db.run('PRAGMA foreign_keys = ON;'); return b; }
+    exportar() {
+      if (this.txAberta) throw new ErroSQL(1400, 'Há uma transação aberta. Termine com COMMIT ou ROLLBACK antes de salvar ou baixar o banco.');
+      const b = this.db.export(); this.db.run('PRAGMA foreign_keys = ON;'); return b;
+    }
+
+    // Executa operações internas do motor de forma atômica. Se o estudante já abriu uma
+    // transação, usa um SAVEPOINT para que o ROLLBACK dele também desfaça a operação.
+    tx(fn) {
+      if (this.txAberta) {
+        this.db.run('SAVEPOINT motor');
+        try { const r = fn(); this.db.run('RELEASE SAVEPOINT motor'); return r; }
+        catch (e) { this.db.run('ROLLBACK TO SAVEPOINT motor'); this.db.run('RELEASE SAVEPOINT motor'); throw e; }
+      }
+      this.db.run('BEGIN TRANSACTION');
+      try { const r = fn(); this.db.run('COMMIT'); return r; }
+      catch (e) { this.db.run('ROLLBACK'); throw e; }
+    }
 
     rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
 
@@ -373,13 +401,14 @@
       const saida = [];
       if (!partes.length) return [{ tipo: 'mensagem', nivel: 'aviso', texto: 'Nenhum comando para executar.' }];
       const leitura = /^\s*(SELECT|SHOW|DESCRIBE|DESC|EXPLAIN|WITH)\b/i;
-      if (!this.partida && partes.some(p => !leitura.test(p))) {
+      if (!this.partida && !this.txAberta && partes.some(p => !leitura.test(p))) {
         this.pilhaDesfazer.push(this.exportar());
         if (this.pilhaDesfazer.length > 15) this.pilhaDesfazer.shift();
       }
       for (const p of partes) {
         try {
           const r = this.executarUm(p);
+          if (this.txAberta && !leitura.test(p) && !/^\s*(START|BEGIN|SAVEPOINT|RELEASE)\b/i.test(p)) this.mudancasTx = (this.mudancasTx || 0) + 1;
           for (const x of r) { x.comando = p; saida.push(x); }
         } catch (e) {
           const err = e instanceof ErroSQL ? { codigo: e.codigo, texto: e.message } : traduzirErro(String(e.message || e));
@@ -396,6 +425,7 @@
 
     desfazer() {
       if (this.partida) return 'Não dá para desfazer durante uma partida.';
+      if (this.txAberta) return 'Há uma transação aberta: para desfazer o que foi feito nela, use ROLLBACK.';
       const b = this.pilhaDesfazer.pop();
       if (!b) return 'Não há nada para desfazer.';
       this.db.close();
@@ -444,6 +474,15 @@
         return proc(...dividirArgumentos(m[2]));
       }
 
+      const tcl = this.executarTCL(s); if (tcl) return tcl;
+      let implicito = null;
+      if (this.txAberta && /^(CREATE|ALTER|DROP|RENAME|TRUNCATE|GRANT|REVOKE)\b/i.test(s)) {
+        this.db.run('COMMIT'); this.fecharTransacao();
+        implicito = { tipo: 'mensagem', nivel: 'aviso', texto: 'Commit implícito: no MySQL, comandos DDL e DCL confirmam a transação aberta antes de executar. As mudanças anteriores foram gravadas.' };
+      }
+      const dcl = this.executarDCL(s);
+      if (dcl) return implicito ? [implicito, ...dcl] : dcl;
+      if (implicito) { const r = this.executarUm(s); return [implicito, ...r]; }
       if (/^HELP(\s+\w+)?$/i.test(s)) return this.procedimentos().ajuda();
       if (/^SELECT\s+\*\s+FROM\s+v_pendencias$/i.test(s)) return this.consultarPendencias();
       if ((m = s.match(/^INSERT\s+INTO\s+v_contratacoes\s*\(\s*jogador_id\s*\)\s*VALUES\s*\(\s*(\d+)\s*\)$/i))) return this.procedimentos().contratar(m[1]);
@@ -471,7 +510,9 @@
       }
       const verbo = (s.match(/^\s*(\w+)(\s+\w+)?/) || [])[0] || '';
       if (/^(INSERT|UPDATE|DELETE|REPLACE)/i.test(verbo)) {
-        saida.push({ tipo: 'mensagem', nivel: 'ok', texto: `Comando executado: ${alterou} linha(s) afetada(s).` });
+        const alvoVisao = (s.match(/^\s*(?:insert\s+into|update|delete\s+from)\s+[`"]?(\w+)/i) || [])[1];
+        if (alterou === 0 && alvoVisao && VISOES.includes(alvoVisao.toLowerCase())) saida.push({ tipo: 'mensagem', nivel: 'ok', texto: 'Comando executado: a visão aplicou a alteração na tabela do mundo.' });
+        else saida.push({ tipo: 'mensagem', nivel: 'ok', texto: `Comando executado: ${alterou} linha(s) afetada(s).` });
         if (/^\s*(UPDATE|DELETE)\b/i.test(s) && !/\bWHERE\b/i.test(s) && alterou > 1)
           saida.push({ tipo: 'mensagem', nivel: 'aviso', texto: `Atenção: o comando não tinha WHERE e afetou todas as ${alterou} linhas. Se não era isso, use o botão Desfazer.` });
       } else if (/^CREATE\s+TABLE/i.test(verbo)) saida.push({ tipo: 'mensagem', nivel: 'ok', texto: 'Tabela criada.' });
@@ -489,6 +530,7 @@
     verificarPermissao(s) {
       const baixo = s.toLowerCase();
       if (/^\s*(pragma|attach|detach|vacuum|reindex)\b/.test(baixo)) throw new ErroSQL(1142, 'Permissão negada: esse comando é reservado ao administrador do servidor.');
+      if (/\b(_usuarios|_privilegios)\b/.test(baixo)) throw new ErroSQL(1142, 'Permissão negada: contas e privilégios são geridos por DCL. Use CREATE USER, GRANT, REVOKE e SHOW GRANTS, ou consulte a visão v_permissoes.');
       if (/\b(_jogo|_potencial|sqlite_master|sqlite_schema|sqlite_sequence)\b/.test(baixo)) {
         if (/_potencial/.test(baixo)) throw new ErroSQL(1142, 'Permissão negada: o potencial dos jogadores é oculto. Só o olheiro do clube faz estimativas.');
         throw new ErroSQL(1142, 'Permissão negada: essa tabela interna é reservada ao motor do jogo. Use SHOW TABLES.');
@@ -518,14 +560,159 @@
     }
 
     registrarFlags(s) {
-      const b = s.toLowerCase();
-      if (!/^\s*(select|with)\b/.test(b)) return;
+      const b = s.toLowerCase().trim();
+      if (/^drop\s+table\b/.test(b)) this.meta('usou_drop', 1);
+      if (/^alter\s+table\b/.test(b)) this.meta('usou_alter', 1);
+      if (/^create\s+table\b/.test(b)) this.meta('criou_tabela', 1);
+      if (/^update\s+v_meu_clube\b/.test(b) && /preco_ingresso/.test(b)) this.meta('usou_ingresso', 1);
+      if (!/^(select|with)\b/.test(b)) return;
       if (/\bfrom\s+cidades\b/.test(b)) this.meta('viu_cidades', 1);
       if (/\bv_meu_elenco\b/.test(b)) this.meta('viu_elenco', 1);
       if (/\bv_mercado\b/.test(b)) this.meta('viu_mercado', 1);
+      if (/\bv_mercado\b/.test(b) && /\bwhere\b/.test(b)) this.meta('filtrou_mercado', 1);
       if (/\bv_disponibilidade\b/.test(b)) this.meta('viu_disponibilidade', 1);
+      if (/\bv_permissoes\b/.test(b)) this.meta('viu_permissoes', 1);
+      if (/\bwhere\b/.test(b)) this.meta('usou_where', 1);
+      if (/\border\s+by\b/.test(b)) this.meta('usou_order', 1);
+      if (/\b(count|sum|avg|min|max)\s*\(/.test(b)) this.meta('usou_agregacao', 1);
+      if (/\bgroup\s+by\b/.test(b)) this.meta('usou_group', 1);
+      if (/\bhaving\b/.test(b)) this.meta('usou_having', 1);
       if (/\beventos_partida\b/.test(b) && /\bgroup\s+by\b/.test(b)) this.meta('analisou_eventos', 1);
-      if (/\bjoin\b/.test(b)) this.meta('usou_join', 1);
+      if (/\bjoin\b/.test(b) && /\bon\b/.test(b)) this.meta('usou_join', 1);
+    }
+
+    // ---- TCL: controle de transações ----
+    fecharTransacao() { this.txAberta = false; this.savepoints = []; this.mudancasTx = 0; this.contratouTx = false; this.usouSavepointTx = false; }
+
+    executarTCL(s) {
+      const ok = texto => [{ tipo: 'mensagem', nivel: 'ok', texto }];
+      const info = texto => [{ tipo: 'mensagem', nivel: 'info', texto }];
+      let m;
+      if (/^(START\s+TRANSACTION|BEGIN(\s+WORK|\s+TRANSACTION)?)$/i.test(s)) {
+        if (this.partida) throw new ErroSQL(1400, 'Não é possível abrir uma transação durante a partida.');
+        const saida = [];
+        if (this.txAberta) { this.db.run('COMMIT'); this.fecharTransacao(); saida.push({ tipo: 'mensagem', nivel: 'aviso', texto: 'Já havia uma transação aberta. No MySQL, START TRANSACTION confirma a anterior (commit implícito).' }); }
+        this.db.run('BEGIN TRANSACTION'); this.fecharTransacao(); this.txAberta = true;
+        saida.push({ tipo: 'mensagem', nivel: 'ok', texto: 'Transação iniciada. A partir de agora as mudanças ficam pendentes: COMMIT confirma, ROLLBACK desfaz.' });
+        return saida;
+      }
+      if (/^COMMIT(\s+WORK)?$/i.test(s)) {
+        if (!this.txAberta) return info('Não há transação aberta. Fora de uma transação, o MySQL trabalha em autocommit: cada comando já foi confirmado sozinho.');
+        const n = this.mudancasTx || 0, sp = this.usouSavepointTx;
+        this.db.run('COMMIT'); this.fecharTransacao(); this.flagsTx = {};
+        if (n > 0) this.meta('usou_commit', 1);
+        if (sp) this.meta('usou_savepoint', 1);
+        return ok(`Transação confirmada (COMMIT): ${n} comando(s) de alteração gravado(s) de forma permanente.`);
+      }
+      if ((m = s.match(/^ROLLBACK(?:\s+WORK)?\s+TO\s+(?:SAVEPOINT\s+)?`?(\w+)`?$/i))) {
+        if (!this.txAberta || !(this.savepoints || []).includes(m[1].toLowerCase())) throw new ErroSQL(1305, `SAVEPOINT ${m[1]} não existe nesta transação.`);
+        this.db.run(`ROLLBACK TO SAVEPOINT ${m[1]}`);
+        const k = this.savepoints.indexOf(m[1].toLowerCase()); this.savepoints = this.savepoints.slice(0, k + 1);
+        this.usouSavepointTx = true;
+        return ok(`Voltou ao ponto ${m[1]}: o que foi feito depois dele foi desfeito. A transação continua aberta.`);
+      }
+      if (/^ROLLBACK(\s+WORK)?$/i.test(s)) {
+        if (!this.txAberta) return info('Não há transação aberta para desfazer. Fora de uma transação, cada comando já foi confirmado (autocommit); use o botão Desfazer.');
+        const n = this.mudancasTx || 0, contratou = this.contratouTx, sp = this.usouSavepointTx, flags = this.flagsTx || {};
+        this.db.run('ROLLBACK'); this.fecharTransacao(); this.flagsTx = {};
+        for (const [k, v] of Object.entries(flags)) this.meta(k, v);
+        if (n > 0) this.meta('usou_rollback', 1);
+        if (contratou) this.meta('rollback_contratacao', 1);
+        if (sp) this.meta('usou_savepoint', 1);
+        return ok(`Transação desfeita (ROLLBACK): ${n} comando(s) de alteração descartado(s). O banco voltou ao estado de antes do START TRANSACTION.`);
+      }
+      if ((m = s.match(/^SAVEPOINT\s+`?(\w+)`?$/i))) {
+        if (!this.txAberta) throw new ErroSQL(1400, 'SAVEPOINT só faz sentido dentro de uma transação. Comece com START TRANSACTION.');
+        this.db.run(`SAVEPOINT ${m[1]}`); this.savepoints.push(m[1].toLowerCase());
+        return ok(`Ponto de salvamento ${m[1]} marcado. ROLLBACK TO SAVEPOINT ${m[1]} volta até aqui.`);
+      }
+      if ((m = s.match(/^RELEASE\s+SAVEPOINT\s+`?(\w+)`?$/i))) {
+        if (!this.txAberta || !(this.savepoints || []).includes(m[1].toLowerCase())) throw new ErroSQL(1305, `SAVEPOINT ${m[1]} não existe nesta transação.`);
+        this.db.run(`RELEASE SAVEPOINT ${m[1]}`); this.savepoints = this.savepoints.filter(x => x !== m[1].toLowerCase());
+        return ok(`Ponto ${m[1]} liberado. As mudanças continuam pendentes até COMMIT ou ROLLBACK.`);
+      }
+      if (/^SET\s+AUTOCOMMIT\s*=/i.test(s)) return info('Nesta demonstração o autocommit fica ligado. Para agrupar comandos, use START TRANSACTION ... COMMIT.');
+      return null;
+    }
+
+    // ---- DCL: contas e privilégios (simulação do MySQL) ----
+    contaDe(u, h) { return { u: u.toLowerCase(), h: (h || 'localhost').toLowerCase() }; }
+    rotuloConta(c) { return `'${c.u}'@'${c.h}'`; }
+    existeConta(c) { return !!this.q1('SELECT 1 FROM _usuarios WHERE usuario = ? AND host = ?', [c.u, c.h]); }
+
+    executarDCL(s) {
+      const CONTA = "'?(\\w+)'?(?:@'?([\\w.%-]+)'?)?";
+      let m;
+      const ok = texto => [{ tipo: 'mensagem', nivel: 'ok', texto }];
+      if ((m = s.match(new RegExp('^CREATE\\s+USER\\s+(IF\\s+NOT\\s+EXISTS\\s+)?' + CONTA + "(?:\\s+IDENTIFIED\\s+BY\\s+'[^']*')?$", 'i')))) {
+        const c = this.contaDe(m[2], m[3]);
+        if (!/^[a-z_][a-z0-9_]{1,15}$/.test(c.u)) throw new ErroSQL(1470, 'Nome de usuário inválido: use letras minúsculas, números e _ (de 2 a 16 caracteres).');
+        if (CONTAS_RESERVADAS.includes(c.u)) throw new ErroSQL(1396, `A conta ${this.rotuloConta(c)} é reservada pela federação.`);
+        if (this.existeConta(c)) { if (m[1]) return ok('A conta já existia; nada mudou.'); throw new ErroSQL(1396, `Operação CREATE USER falhou: a conta ${this.rotuloConta(c)} já existe.`); }
+        this.run('INSERT INTO _usuarios (usuario, host, criado_por) VALUES (?, ?, ?)', [c.u, c.h, 'tecnico']);
+        this.meta('criou_usuario', 1);
+        return ok(`Conta ${this.rotuloConta(c)} criada, sem nenhum privilégio. Nesta demonstração a senha não é guardada; nunca use uma senha real em exercícios.`);
+      }
+      if ((m = s.match(new RegExp('^DROP\\s+USER\\s+(IF\\s+EXISTS\\s+)?' + CONTA + '$', 'i')))) {
+        const c = this.contaDe(m[2], m[3]);
+        if (CONTAS_RESERVADAS.includes(c.u)) throw new ErroSQL(1227, `Acesso negado: a conta ${this.rotuloConta(c)} pertence à federação.`);
+        if (!this.existeConta(c)) { if (m[1]) return ok('A conta não existia; nada mudou.'); throw new ErroSQL(1396, `Operação DROP USER falhou: a conta ${this.rotuloConta(c)} não existe.`); }
+        this.run('DELETE FROM _privilegios WHERE usuario = ? AND host = ?', [c.u, c.h]);
+        this.run('DELETE FROM _usuarios WHERE usuario = ? AND host = ?', [c.u, c.h]);
+        return ok(`Conta ${this.rotuloConta(c)} removida, com todos os seus privilégios.`);
+      }
+      if ((m = s.match(new RegExp('^(GRANT|REVOKE)\\s+(.+?)\\s+ON\\s+(?:TABLE\\s+)?`?([\\w.*`]+?)`?\\s+(TO|FROM)\\s+' + CONTA + '(\\s+WITH\\s+GRANT\\s+OPTION)?$', 'i')))) {
+        const op = m[1].toUpperCase();
+        if ((op === 'GRANT') !== (m[4].toUpperCase() === 'TO')) throw new ErroSQL(1064, op === 'GRANT' ? 'Sintaxe: GRANT privilégios ON objeto TO conta;' : 'Sintaxe: REVOKE privilégios ON objeto FROM conta;');
+        const c = this.contaDe(m[5], m[6]);
+        let privs = m[2].toUpperCase().split(',').map(x => x.trim().replace(/\s+/g, ' '));
+        if (privs.length === 1 && /^ALL( PRIVILEGES)?$/.test(privs[0])) privs = PRIV_VALIDOS.slice();
+        const inval = privs.find(x => !PRIV_VALIDOS.includes(x));
+        if (inval) throw new ErroSQL(1064, `Privilégio não suportado nesta demonstração: ${inval}. Use SELECT, INSERT, UPDATE, DELETE ou ALL.`);
+        let obj = m[3].replace(/`/g, '');
+        if (/\*/.test(obj)) throw new ErroSQL(1044, 'Nesta demonstração os privilégios são concedidos por tabela ou visão, nunca para o banco inteiro (princípio do menor privilégio).');
+        if (obj.includes('.')) obj = obj.split('.').pop();
+        obj = obj.toLowerCase();
+        if (op === 'GRANT' && !this.existeConta(c)) throw new ErroSQL(1410, `A conta ${this.rotuloConta(c)} não existe. Crie antes com CREATE USER.`);
+        if (CONTAS_RESERVADAS.includes(c.u)) throw new ErroSQL(1227, `Acesso negado: os privilégios da conta ${this.rotuloConta(c)} são definidos pela federação.`);
+        if (obj === 'lesoes') {
+          this.meta('tentou_lesoes', 1); this.meta('tentou_grant_lesoes', 1);
+          throw new ErroSQL(1142, `Comando ${op} negado ao usuário 'tecnico'@'localhost' para a tabela lesoes. Você não tem privilégio sobre ela, então não pode repassá-lo: são dados de saúde (dado pessoal sensível, LGPD) e só o departamento médico decide quem acessa.`);
+        }
+        if (obj.startsWith('_') || !this.existeTabela(obj)) throw new ErroSQL(1146, `A tabela ou visão ${obj} não existe.`);
+        const doMundo = TABELAS_MUNDO.includes(obj) || VISOES.includes(obj);
+        if (op === 'GRANT' && doMundo && privs.some(x => x !== 'SELECT'))
+          throw new ErroSQL(1142, `Comando GRANT negado: ${obj} pertence ao mundo do jogo e o seu usuário só tem SELECT nela. Ninguém repassa um privilégio que não tem.`);
+        if (op === 'GRANT') {
+          for (const pv of privs) this.run('INSERT INTO _privilegios (usuario, host, privilegio, objeto, com_grant, concedido_por) VALUES (?,?,?,?,?,?) ON CONFLICT DO UPDATE SET com_grant = max(com_grant, excluded.com_grant)', [c.u, c.h, pv, obj, m[7] ? 1 : 0, 'tecnico']);
+          this.meta('usou_grant', 1);
+          const saida = ok(`Privilégio concedido: ${privs.join(', ')} em ${obj} para ${this.rotuloConta(c)}.`);
+          if (m[7]) saida.push({ tipo: 'mensagem', nivel: 'aviso', texto: 'WITH GRANT OPTION: essa conta também poderá repassar o privilégio. Conceda só quando for mesmo necessário.' });
+          return saida;
+        }
+        let n = 0;
+        for (const pv of privs) { this.run('DELETE FROM _privilegios WHERE usuario = ? AND host = ? AND privilegio = ? AND objeto = ?', [c.u, c.h, pv, obj]); n += this.db.getRowsModified(); }
+        if (!n) throw new ErroSQL(1147, `Não há privilégio ${privs.join(', ')} em ${obj} concedido para ${this.rotuloConta(c)}.`);
+        this.meta('usou_revoke', 1);
+        return ok(`Privilégio retirado: ${privs.join(', ')} em ${obj} de ${this.rotuloConta(c)}.`);
+      }
+      if ((m = s.match(new RegExp('^SHOW\\s+GRANTS(?:\\s+FOR\\s+' + CONTA + ')?$', 'i')))) {
+        const c = m[1] ? this.contaDe(m[1], m[2]) : this.contaDe('tecnico');
+        if (!this.existeConta(c)) throw new ErroSQL(1141, `Não há privilégios definidos para ${this.rotuloConta(c)}: a conta não existe.`);
+        this.meta('viu_grants', 1);
+        const linhas = [[`GRANT USAGE ON *.* TO ${this.rotuloConta(c)}`]];
+        if (c.u === 'tecnico') {
+          const banco = this.meta('banco') || 'seu_banco';
+          linhas.push([`GRANT ALL PRIVILEGES ON ${banco}.* TO 'tecnico'@'localhost'`]);
+          linhas.push([`GRANT SELECT ON mundo.* TO 'tecnico'@'localhost' (exceto lesoes)`]);
+          linhas.push([`GRANT SELECT, UPDATE ON mundo.v_meu_clube TO 'tecnico'@'localhost'`]);
+          linhas.push([`GRANT SELECT, INSERT, UPDATE, DELETE ON mundo.v_minha_escalacao TO 'tecnico'@'localhost'`]);
+        }
+        const ps = this.q('SELECT objeto, group_concat(privilegio, \', \') AS p, max(com_grant) AS g FROM _privilegios WHERE usuario = ? AND host = ? GROUP BY objeto ORDER BY objeto', [c.u, c.h]);
+        for (const x of ps) linhas.push([`GRANT ${x.p} ON ${x.objeto} TO ${this.rotuloConta(c)}${x.g ? ' WITH GRANT OPTION' : ''}`]);
+        return [{ tipo: 'tabela', colunas: [`Grants for ${c.u}@${c.h}`], linhas }];
+      }
+      return null;
     }
 
     // ---- procedimentos (CALL) ----
@@ -536,6 +723,7 @@
       const jogadorDe = id => this.q1('SELECT * FROM jogadores WHERE id = ? AND aposentado = 0', [id]);
       return {
         ajuda: () => [{ tipo: 'tabela', colunas: ['comando', 'para que serve'], linhas: [
+          ['Aba Guia', 'Definição das cinco categorias (DDL, DML, DQL, DCL, TCL), sintaxe e exemplos'],
           ['SHOW TABLES; DESCRIBE tabela;', 'Mostra as tabelas e as colunas de uma tabela'],
           ['SELECT * FROM v_pendencias;', 'Mostra o que falta para a federação aprovar o seu clube'],
           ['v_meu_clube', 'Seu clube e saldo (UPDATE em preco_ingresso e tatica)'],
@@ -547,6 +735,8 @@
           ['v_classificacao, v_calendario, v_rodada', 'Tabela do campeonato e jogos'],
           ['v_extrato', 'Todas as entradas e saídas de dinheiro do seu clube'],
           ['eventos_partida, eventos_jogador', 'Lance a lance das partidas e histórico dos jogadores (SELECT)'],
+          ['CREATE USER, GRANT, REVOKE, SHOW GRANTS', 'DCL: contas e privilégios (veja também v_permissoes)'],
+          ['START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT', 'TCL: agrupa comandos em uma transação'],
           ['Botão Jogar a próxima rodada', 'Na aba Partida: joga a rodada; no intervalo, decida pelo terminal'],
           ['CALL ...', 'Procedimentos armazenados (tema avançado): registrar_clube, contratar, dispensar, jogar_rodada, substituir, definir_tatica']
         ] }],
@@ -593,15 +783,14 @@
           const saldo = this.saldo(ALUNO);
           if (saldo < custo) throw new ErroSQL(1644, `Saldo insuficiente: a contratação custa ${fmt(custo)} e o saldo é ${fmt(saldo)}. Nada foi gravado.`);
           const temp = this.metaNum('temporada'), rod = this.metaNum('rodada');
-          this.run('BEGIN TRANSACTION');
-          try {
+          this.tx(() => {
             this.run('DELETE FROM escalacoes WHERE jogador_id = ?', [j.id]);
             this.run('UPDATE jogadores SET clube_id = ?, moral = 80, jogos_sem_entrar = 0 WHERE id = ?', [ALUNO, j.id]);
             this.run("INSERT INTO lancamentos (clube_id, temporada, rodada, tipo, valor, descricao) VALUES (?,?,?, 'contratação', ?, ?)", [ALUNO, temp, rod, -custo, 'Contratação de ' + j.nome]);
             if (vendedor) this.run("INSERT INTO lancamentos (clube_id, temporada, rodada, tipo, valor, descricao) VALUES (?,?,?, 'venda', ?, ?)", [vendedor.id, temp, rod, custo, 'Venda de ' + j.nome]);
             this.run("INSERT INTO eventos_jogador (jogador_id, temporada, rodada, tipo, descricao) VALUES (?,?,?, 'transferência', ?)", [j.id, temp, rod, 'Contratado pelo seu clube']);
-            this.run('COMMIT');
-          } catch (e) { this.run('ROLLBACK'); throw e; }
+          });
+          if (this.txAberta) this.contratouTx = true;
           this.meta('contratacoes', this.metaNum('contratacoes') + 1);
           this.meta('ultima_contratacao', j.id);
           return [{ tipo: 'transacao', passos: [
@@ -623,14 +812,12 @@
           const saldo = this.saldo(ALUNO);
           if (saldo < multa) throw new ErroSQL(1644, `Saldo insuficiente para pagar a multa de ${fmt(multa)}.`);
           const temp = this.metaNum('temporada'), rod = this.metaNum('rodada');
-          this.run('BEGIN TRANSACTION');
-          try {
+          this.tx(() => {
             this.run('DELETE FROM escalacoes WHERE jogador_id = ?', [j.id]);
             this.run('UPDATE jogadores SET clube_id = NULL, moral = 50 WHERE id = ?', [j.id]);
             this.run("INSERT INTO lancamentos (clube_id, temporada, rodada, tipo, valor, descricao) VALUES (?,?,?, 'rescisão', ?, ?)", [ALUNO, temp, rod, -multa, 'Multa rescisória de ' + j.nome]);
             this.run("INSERT INTO eventos_jogador (jogador_id, temporada, rodada, tipo, descricao) VALUES (?,?,?, 'dispensa', ?)", [j.id, temp, rod, 'Dispensado pelo seu clube']);
-            this.run('COMMIT');
-          } catch (e) { this.run('ROLLBACK'); throw e; }
+          });
           this.meta('dispensas', this.metaNum('dispensas') + 1);
           return [msg(`${j.nome} foi dispensado. Multa rescisória paga: ${fmt(multa)} créditos. Ele agora aparece em v_mercado como jogador sem clube.`)];
         },
@@ -648,12 +835,16 @@
     tentarRegistroAutomatico() {
       if (this.metaNum('registrado') === 1 || !this.existeTabela('clube') || !this.existeTabela('estadio')) return [];
       try {
+        const temDados = t => { try { return this.q1(`SELECT COUNT(*) AS n FROM "${t}"`).n > 0; } catch (e) { return false; } };
         const r = this.registrarClube();
-        return this.metaNum('registrado') === 1 ? r : [];
+        if (this.metaNum('registrado') === 1) return r;
+        if (temDados('clube') && temDados('estadio')) return r.map(x => (x.tipo === 'mensagem' && x.nivel === 'erro') ? Object.assign({}, x, { nivel: 'aviso', codigo: undefined }) : x);
+        return [];
       } catch (e) { return []; }
     }
 
     jogarRodada() {
+      if (this.txAberta) return [{ tipo: 'mensagem', nivel: 'erro', codigo: 1400, texto: 'Há uma transação aberta. Termine com COMMIT ou ROLLBACK antes de jogar a rodada.' }];
       try { return this.procedimentos().jogar_rodada(); }
       catch (e) { return [{ tipo: 'mensagem', nivel: 'erro', codigo: e.codigo, texto: e.message }]; }
     }
@@ -840,14 +1031,12 @@
       if (!pend || !this.partida || !this.partida.encerrada) return null;
       const { temporada, rodada } = pend;
       const msgs = [];
-      this.run('BEGIN TRANSACTION');
-      try {
+      this.tx(() => {
         for (const p of pend.partidas) this.gravarPartida(p, temporada, rodada);
         this.financasDaRodada(pend.partidas, temporada, rodada);
         this.posRodada(temporada, rodada);
         this.meta('rodada', rodada);
-        this.run('COMMIT');
-      } catch (e) { this.run('ROLLBACK'); throw e; }
+      });
       const minha = this.partida;
       this.partida = null; this.rodadaPendente = null;
       const [A, B] = minha.times;

@@ -1,13 +1,33 @@
-# Liga SQL: gestão de clubes com SQL (demonstração v0.3)
+# Liga SQL: gestão de clubes com SQL (demonstração v0.4)
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
-Esta é uma versão de demonstração que roda inteira no navegador e pode ser publicada no GitHub Pages.
+Esta é uma versão de demonstração que roda inteira no navegador e pode ser publicada no GitHub Pages. Público-alvo: estudantes dos cursos técnicos em Desenvolvimento de Sistemas e em Informática para Internet.
+
+## Novidades da versão 0.4
+
+O percurso segue as cinco categorias de comandos SQL, nesta ordem, e isso fica visível para o estudante o tempo todo:
+
+| Módulo | Categoria | Pergunta | Missões |
+|---|---|---|---|
+| 0 | Pré-requisitos | O que preciso saber antes? | 4 perguntas de diagnóstico |
+| 1 | DDL, Linguagem de Definição de Dados | Como os dados serão guardados? | CREATE DATABASE, CREATE TABLE, CHECK, ALTER TABLE, DROP TABLE |
+| 2 | DML, Linguagem de Manipulação de Dados | Que dados guardar, alterar ou remover? | INSERT, UPDATE, DELETE (com consultas de apoio prontas) |
+| 3 | DQL, Linguagem de Consulta de Dados | O que os dados dizem? | SELECT, WHERE, ORDER BY, LIMIT, agregação, GROUP BY, INNER JOIN, HAVING |
+| 4 | DCL, Linguagem de Controle de Dados | Quem pode acessar o quê? | CREATE USER, GRANT, REVOKE, SHOW GRANTS, LGPD |
+| 5 | TCL, Linguagem de Controle de Transações | Como garantir tudo ou nada? | START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT, atomicidade |
+
+- Cada comando executado no terminal mostra a sua categoria (DDL, DML, DQL, DCL, TCL ou utilitário).
+- Uma missão só é concluída quando os módulos anteriores estão completos.
+- Nova aba **Guia**: definição de cada categoria com referências, sintaxe de todos os comandos, exemplos do jogo, tipos de dados, ordem de avaliação do SELECT e erros comuns. A página `guia.html` é a versão para imprimir.
+- DCL simulada: contas e privilégios ficam em tabelas internas; `SHOW GRANTS` e a visão `v_permissoes` mostram quem pode o quê. As senhas não são guardadas.
+- TCL real: as transações usam o próprio SQLite, com `SAVEPOINT`; o jogo avisa o commit implícito que o MySQL faz antes de comandos DDL e DCL, e bloqueia salvar, desfazer e jogar a rodada enquanto houver transação aberta.
+- O Diário registra comandos e erros por categoria e o resultado do diagnóstico de pré-requisitos.
 
 ## Como publicar no GitHub Pages
 
 1. Crie um repositório novo no GitHub (por exemplo, `liga-sql`) e deixe-o **público**.
-2. Envie todo o conteúdo desta pasta para a raiz do repositório: `index.html`, `README.md`, `.nojekyll` e as pastas `css`, `js` e `fonts`. Pelo site do GitHub, use **Add file > Upload files** e arraste os arquivos e as pastas.
+2. Envie todo o conteúdo desta pasta para a raiz do repositório: `index.html`, `guia.html`, `README.md`, `.nojekyll` e as pastas `css`, `js` e `fonts`. Pelo site do GitHub, use **Add file > Upload files** e arraste os arquivos e as pastas.
 3. No repositório, abra **Settings > Pages**.
 4. Em **Build and deployment**, escolha **Deploy from a branch**, selecione a branch `main` e a pasta `/ (root)`, e clique em **Save**.
 5. Depois de um ou dois minutos, o endereço aparece no topo da página de Pages, no formato `https://seu-usuario.github.io/liga-sql/`.
@@ -22,7 +42,9 @@ python3 -m http.server 8000
 
 e abra `http://localhost:8000`.
 
-## Novidades da versão 0.3
+## Versões anteriores
+
+### 0.3
 
 Todas as missões usam apenas DDL e DML, sem procedimentos armazenados:
 
@@ -33,7 +55,7 @@ Todas as missões usam apenas DDL e DML, sem procedimentos armazenados:
 - no intervalo: `UPDATE v_minha_escalacao SET jogador_id = entra WHERE jogador_id = sai;` e `UPDATE v_meu_clube SET tatica = 'ofensiva';`;
 - `HELP;` lista os comandos do jogo. Os comandos `CALL` continuam aceitos, como tema avançado.
 
-## Novidades da versão 0.2
+### 0.2
 
 A versão 0.2 aproxima o jogo da sequência didática de três aulas:
 
@@ -47,10 +69,10 @@ A versão 0.2 aproxima o jogo da sequência didática de três aulas:
 
 ## O que a demonstração tem
 
-- **15 missões** em sequência: `CREATE DATABASE`, `SELECT`, `CREATE TABLE`, `INSERT`, consulta de pendências, `UPDATE`, transação, escalação, `DELETE`, partida, `GROUP BY`, `ALTER TABLE` e LGPD.
-- **Fundação do clube pelo CREATE:** o estudante cria as tabelas `clube` e `estadio` seguindo o estatuto da federação. A federação confere a estrutura (chave primária, colunas obrigatórias, chave estrangeira, CHECK) e os dados a cada comando; `SELECT * FROM v_pendencias;` mostra a lista de pendências, e o registro é automático quando não há nenhuma.
+- **28 missões** em seis módulos: diagnóstico de pré-requisitos, DDL, DML, DQL, DCL e TCL (veja a tabela acima).
+- **Fundação do clube pelo CREATE:** o estudante cria as tabelas `clube` e `estadio` seguindo o estatuto da federação. A federação confere a estrutura (chave primária, colunas obrigatórias, chave estrangeira, CHECK) e os dados a cada comando, mostra as pendências assim que o clube e o estádio são inseridos e aprova o registro automaticamente quando não há nenhuma.
 - **Permissões que impedem trapaça:** as tabelas do mundo são somente leitura. O estudante age por visões (`v_meu_clube`, `v_minha_escalacao`, `v_contratacoes`, `v_meu_elenco`), cujas regras são aplicadas pelo jogo. Uma tentativa como `UPDATE jogadores SET finalizacao = 99;` recebe o erro 1142.
-- **LGPD na prática:** a tabela `lesoes` guarda dado de saúde e tem acesso negado; o técnico consulta `v_disponibilidade`.
+- **LGPD na prática:** a tabela `lesoes` guarda dado de saúde; o técnico não pode lê-la nem conceder acesso a ela (só o departamento médico tem `SELECT`), e consulta `v_disponibilidade`.
 - **Partidas simuladas** minuto a minuto, com campo 2D, narração e pausa no intervalo para substituições e mudança de tática pelo terminal. O motor usa atributos, tática, cansaço, moral, mando de campo e altitude.
 - **Temporadas:** 8 clubes, 7 rodadas por temporada, finanças semanais (salários, bilheteria, patrocínio, prêmios), evolução dos jovens, envelhecimento e aposentadoria.
 - **Sintaxe do MySQL:** o jogo aceita e adapta `AUTO_INCREMENT`, `ENUM`, `ENGINE=InnoDB`, `SHOW TABLES`, `SHOW DATABASES`, `DESCRIBE`, `CREATE DATABASE`, `USE` e `START TRANSACTION`.
@@ -61,7 +83,7 @@ A versão 0.2 aproxima o jogo da sequência didática de três aulas:
 | Versão completa (documento de design) | Esta demonstração |
 | --- | --- |
 | MySQL num servidor da escola | SQLite dentro do navegador (sql.js) |
-| Um usuário MySQL por estudante, com `GRANT` | Permissões simuladas pelo jogo |
+| Um usuário MySQL por estudante, com `GRANT` reais | Contas e privilégios simulados pelo jogo (`CREATE USER`, `GRANT`, `REVOKE`, `SHOW GRANTS`) |
 | Mundo fechado da turma ou mundo aberto com outras pessoas | Um jogador e 7 clubes controlados pelo computador |
 | Relógio do mundo controlado pelo professor | Cada rodada avança uma semana |
 
@@ -75,11 +97,13 @@ O progresso e o diário ficam salvos apenas no navegador de quem joga (armazenam
 
 ```
 index.html          página do jogo
+guia.html           guia de comandos por categoria, para imprimir
 css/style.css       visual
 js/dados.js         cidades, clubes do computador, nomes e constantes
 js/motor.js         motor de simulação das partidas
 js/jogo.js          banco, tradução do MySQL, permissões, procedimentos, rodadas e temporadas
-js/missoes.js       missões do tutorial
+js/guia.js          conteúdo do guia (categorias, sintaxe, erros, referências)
+js/missoes.js       missões, organizadas por categoria
 js/ui.js            interface (terminal, painel, partida, mapa)
 js/vendor/          sql.js e contornos dos continentes
 fonts/              fontes Barlow, Barlow Condensed e JetBrains Mono

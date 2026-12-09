@@ -1,7 +1,7 @@
 // Interface: terminal, missões, painel do clube, partida animada, mapa e esquema.
 (function () {
   const $ = id => document.getElementById(id);
-  const CHAVE = 'liga-sql-v3';
+  const CHAVE = 'liga-sql-v4';
   const reduzirMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let SQL, jogo;
   let concluidas = new Set();
@@ -19,7 +19,7 @@
   const deBase64 = b64 => { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 
   function salvar() {
-    if (jogo.partida) return;
+    if (jogo.partida || jogo.txAberta) return;
     try { localStorage.setItem(CHAVE, paraBase64(jogo.exportar())); } catch (e) { /* armazenamento indisponível: o jogo segue só nesta aba */ }
   }
   function carregarSalvo() {
@@ -58,7 +58,9 @@
   function adicionarBloco(comando, html) {
     const d = document.createElement('div');
     d.className = 'bloco';
-    d.innerHTML = (comando ? `<pre class="bloco-cmd">${esc(comando)}</pre>` : '') + html;
+    const c = comando ? GUIA.categoriaDe(comando) : null;
+    const tag = c ? `<span class="cat cat-${c.toLowerCase()}" title="${esc(GUIA.CATEGORIAS[c] ? GUIA.CATEGORIAS[c].nome : 'Comando que não pertence às cinco categorias')}">${esc(NOME_CAT[c] || c)}</span>` : '';
+    d.innerHTML = (comando ? `<div class="bloco-topo">${tag}<pre class="bloco-cmd">${esc(comando)}</pre></div>` : '') + html;
     saida().appendChild(d);
     rolarFim();
   }
@@ -68,33 +70,42 @@
   }
 
   // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
-  const CHAVE_DIARIO = 'liga-sql-diario-v3';
-  const VERSAO = '0.3';
+  const CHAVE_DIARIO = 'liga-sql-diario-v4';
+  const VERSAO = '0.4';
+  const NOME_CAT = { UTIL: 'utilitário', CALL: 'procedimento' };
   const SIGNIFICADO_ERRO = {
     1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
     1054: 'coluna desconhecida', 1060: 'coluna duplicada', 1062: 'chave primária duplicada', 1064: 'erro de sintaxe',
     1142: 'permissão negada', 1146: 'tabela inexistente', 1288: 'visão só para consulta', 1305: 'procedimento inexistente',
-    1400: 'controle de transação', 1452: 'violação de chave estrangeira', 1644: 'regra do jogo ou do banco', 3819: 'violação de CHECK'
+    1400: 'controle de transação', 1452: 'violação de chave estrangeira', 1644: 'regra do jogo ou do banco', 3819: 'violação de CHECK',
+    1044: 'privilégio amplo demais', 1141: 'conta sem privilégios', 1147: 'privilégio inexistente', 1227: 'conta reservada',
+    1396: 'operação de usuário falhou', 1410: 'usuário inexistente', 1470: 'nome de usuário inválido'
   };
   const CONQUISTAS = [
+    { id: 'diagnostico', nome: 'Ponto de partida', desc: 'Respondeu ao diagnóstico de pré-requisitos.' },
     { id: 'fundador', nome: 'Clube fundado', desc: 'Registrou o clube na federação.' },
     { id: 'integridade', nome: 'Guardião da integridade', desc: 'Recebeu um erro de restrição (chave estrangeira, NOT NULL ou CHECK) e depois registrou o clube.' },
-    { id: 'consulta', nome: 'Primeira consulta filtrada', desc: 'Usou SELECT com WHERE.' },
-    { id: 'transacao', nome: 'Transação atômica', desc: 'Concluiu uma contratação.' },
     { id: 'where', nome: 'Lição do WHERE', desc: 'Recebeu o aviso de UPDATE ou DELETE sem WHERE.' },
-    { id: 'desfazer', nome: 'Segunda chance', desc: 'Usou o botão Desfazer para recuperar o banco.' },
-    { id: 'tecnico', nome: 'Técnico à beira do campo', desc: 'Substituiu um jogador ou mudou a tática durante a partida.' },
+    { id: 'consulta', nome: 'Primeira consulta filtrada', desc: 'Usou SELECT com WHERE.' },
     { id: 'analista', nome: 'Analista de dados', desc: 'Usou GROUP BY nos eventos da partida.' },
+    { id: 'juncao', nome: 'Ponte entre tabelas', desc: 'Usou INNER JOIN com a condição de junção.' },
+    { id: 'tecnico', nome: 'Técnico à beira do campo', desc: 'Substituiu um jogador ou mudou a tática durante a partida.' },
+    { id: 'acesso', nome: 'Menor privilégio', desc: 'Concedeu e retirou um privilégio com GRANT e REVOKE.' },
     { id: 'lgpd', nome: 'Guardião da LGPD', desc: 'Concluiu a missão sobre dado sensível.' },
-    { id: 'cap1', nome: 'Aula 1 concluída', desc: 'Fundou o clube com DDL e restrições de integridade.' },
-    { id: 'cap2', nome: 'Aula 2 concluída', desc: 'Geriu o clube com o CRUD e transações.' },
-    { id: 'cap3', nome: 'Aula 3 concluída', desc: 'Analisou partidas e protegeu dados sensíveis.' },
+    { id: 'rollback', nome: 'Volta no tempo', desc: 'Desfez uma transação com ROLLBACK.' },
+    { id: 'transacao', nome: 'Transação atômica', desc: 'Desfez uma contratação inteira com um único ROLLBACK.' },
+    { id: 'desfazer', nome: 'Segunda chance', desc: 'Usou o botão Desfazer para recuperar o banco.' },
+    { id: 'cap1', nome: 'DDL concluída', desc: 'Definiu a estrutura do banco do clube.' },
+    { id: 'cap2', nome: 'DML concluída', desc: 'Manipulou os dados do clube.' },
+    { id: 'cap3', nome: 'DQL concluída', desc: 'Respondeu perguntas com consultas.' },
+    { id: 'cap4', nome: 'DCL concluída', desc: 'Controlou quem acessa o quê.' },
+    { id: 'cap5', nome: 'TCL concluída', desc: 'Controlou transações.' },
     { id: 'temporada', nome: 'Temporada completa', desc: 'Jogou uma temporada inteira.' }
   ];
   const agora = () => new Date().toISOString();
   function diarioNovo(base) {
     return { versao: VERSAO, apelido: base ? base.apelido : '', turma: base ? base.turma : '', inicio: agora(),
-      comandos: 0, comandosComErro: 0, erros: {}, missoes: {}, reflexoes: {}, conquistas: {}, flags: {}, registro: [] };
+      comandos: 0, comandosComErro: 0, erros: {}, categorias: {}, missoes: {}, reflexoes: {}, conquistas: {}, flags: {}, registro: [] };
   }
   let diario = diarioNovo();
   function carregarDiario() { try { const d = JSON.parse(localStorage.getItem(CHAVE_DIARIO)); if (d && d.versao) diario = Object.assign(diarioNovo(), d); } catch (e) { /* sem armazenamento */ } }
@@ -119,6 +130,9 @@
     for (const [cmd, itens] of porComando) {
       if (!cmd) continue;
       const erro = itens.find(x => x.nivel === 'erro');
+      const cat = GUIA.categoriaDe(cmd) || 'outro';
+      const rc = diario.categorias[cat] = diario.categorias[cat] || { comandos: 0, erros: 0 };
+      rc.comandos++; if (erro) rc.erros++;
       diario.comandos++;
       if (r) r.comandos++;
       if (erro) {
@@ -129,21 +143,25 @@
         if ([1452, 1048, 3819].includes(cod)) diario.flags.erroRestricao = true;
       } else {
         if (/^\s*select\b/i.test(cmd) && /\bwhere\b/i.test(cmd)) conquistar('consulta');
-        if (emPartida && /^\s*call\s+(substituir|definir_tatica)\b/i.test(cmd)) conquistar('tecnico');
+        if (emPartida && /^\s*(update\s+v_(minha_escalacao|meu_clube)|call\s+(substituir|definir_tatica))\b/i.test(cmd)) conquistar('tecnico');
+        if (/^\s*rollback\s*;?\s*$/i.test(cmd)) conquistar('rollback');
       }
       if (itens.some(x => x.nivel === 'aviso' && /não tinha WHERE/.test(x.texto))) conquistar('where');
-      diario.registro.push({ t: agora(), missao: m ? m.id : 'livre', ok: !erro, codigo: erro ? erro.codigo || null : null, sql: cmd.slice(0, 300) });
+      diario.registro.push({ t: agora(), missao: m ? m.id : 'livre', cat, ok: !erro, codigo: erro ? erro.codigo || null : null, sql: cmd.slice(0, 300) });
       if (diario.registro.length > 500) diario.registro.shift();
     }
   }
 
   function verificarConquistas() {
     if (jogo.metaNum('registrado') === 1) { conquistar('fundador'); if (diario.flags.erroRestricao) conquistar('integridade'); }
-    if (jogo.metaNum('contratacoes') >= 1) conquistar('transacao');
+    if (MISSOES.filter(m => m.diagnostico).every(m => concluidas.has(m.id))) conquistar('diagnostico');
+    if (jogo.metaNum('rollback_contratacao') === 1) conquistar('transacao');
     if (jogo.metaNum('analisou_eventos') === 1) conquistar('analista');
+    if (jogo.metaNum('usou_join') === 1) conquistar('juncao');
+    if (jogo.metaNum('usou_grant') === 1 && jogo.metaNum('usou_revoke') === 1) conquistar('acesso');
     if (concluidas.has('lgpd')) conquistar('lgpd');
     if (jogo.metaNum('temporada') > 1) conquistar('temporada');
-    for (const c of CAPITULOS) if (MISSOES.filter(m => m.capitulo === c.id).every(m => concluidas.has(m.id))) conquistar('cap' + c.id);
+    for (const c of CAPITULOS) if (c.id > 0 && MISSOES.filter(m => m.capitulo === c.id).every(m => concluidas.has(m.id))) conquistar('cap' + c.id);
   }
 
   // ---------- execução ----------
@@ -185,42 +203,66 @@
 
   // ---------- missões ----------
   function verificarMissoes(anunciar) {
+    // As categorias seguem a ordem DDL, DML, DQL, DCL, TCL: uma missão só é concluída quando
+    // todos os módulos anteriores ao dela estão completos.
     const novas = [];
-    MISSOES.forEach(m => {
-      let f = false; try { f = m.feito(jogo); } catch (e) { f = false; }
-      if (f && !concluidas.has(m.id)) { concluidas.add(m.id); novas.push(m); const r = reg(m.id); if (anunciar && !r.fim) r.fim = agora(); }
-    });
+    let mudou = true;
+    while (mudou) {
+      mudou = false;
+      const pendente = MISSOES.find(m => !concluidas.has(m.id));
+      const capAtual = pendente ? pendente.capitulo : Infinity;
+      MISSOES.forEach(m => {
+        if (concluidas.has(m.id) || m.capitulo > capAtual) return;
+        let f = false; try { f = m.feito(jogo); } catch (e) { f = false; }
+        if (f) { concluidas.add(m.id); novas.push(m); mudou = true; const r = reg(m.id); if (anunciar && !r.fim) r.fim = agora(); }
+      });
+    }
     if (anunciar && novas.length) adicionarBloco(null, novas.map(m => `<p class="msg missao-concluida">Missão concluída: ${esc(m.titulo)}.</p>`).join(''));
     if (anunciar) { verificarConquistas(); salvarDiario(); }
   }
 
   function htmlMissaoAtual(m, i) {
     const r = reg(m.id);
-    let h = `<div class="m-corpo"><p class="m-situacao">${esc(m.situacao)}</p>
-      <p><strong>Conceito.</strong> ${esc(m.conceito)}</p>
-      <p><strong>Desafio.</strong> ${esc(m.desafio)}</p>`;
+    let h = `<div class="m-corpo"><p class="m-situacao">${esc(m.situacao)}</p>`;
+    if (m.conceito) h += `<p><strong>Conceito.</strong> ${esc(m.conceito)}</p>`;
+    h += `<p><strong>Desafio.</strong> ${esc(m.desafio)}</p>`;
     if (m.previsao) {
       const p = m.previsao, resp = r.previsao;
-      h += `<fieldset class="previsao"><legend>Antes de executar, preveja</legend><p>${esc(p.pergunta)}</p>
+      const revisao = m.diagnostico && resp && !resp.correta ? GUIA.PREREQUISITOS.find(x => x.id === m.prereq) : null;
+      h += `<fieldset class="previsao"><legend>${m.diagnostico ? 'Responda' : 'Antes de executar, preveja'}</legend><p>${esc(p.pergunta)}</p>
         ${p.opcoes.map((o, k) => `<label><input type="radio" name="prev-${m.id}" value="${k}" ${resp && resp.escolha === k ? 'checked' : ''} ${resp ? 'disabled' : ''}> ${esc(o)}</label>`).join('')}
-        ${resp ? `<p class="prev-retorno ${resp.correta ? 'certo' : 'errado'}">${resp.correta ? 'Previsão correta.' : 'Previsão diferente do esperado.'} ${esc(p.explicacao)}</p>`
-               : `<button type="button" data-acao="prever" data-i="${i}">Registrar previsão</button>`}</fieldset>`;
+        ${resp ? `<p class="prev-retorno ${resp.correta ? 'certo' : 'errado'}">${resp.correta ? 'Resposta correta.' : 'Resposta diferente da esperada.'} ${esc(p.explicacao)}</p>`
+               : `<button type="button" data-acao="prever" data-i="${i}">${m.diagnostico ? 'Responder' : 'Registrar previsão'}</button>`}
+        ${revisao ? `<p class="revisao"><strong>Revise (${esc(revisao.id)}, ${esc(revisao.nome)}).</strong> ${esc(revisao.texto)}</p>` : ''}</fieldset>`;
     }
-    const rotulos = ['Dica 1: pista', 'Dica 2: modelo com lacunas', 'Dica 3: exemplo completo'];
-    for (let k = 0; k < r.dicas; k++) {
-      h += k === 0 ? `<p class="m-dica-texto"><strong>Pista.</strong> ${esc(m.dicas[0])}</p>` : `<p class="m-dica-rotulo">${k === 1 ? 'Modelo com lacunas' : 'Exemplo completo'}</p><pre>${esc(m.dicas[k])}</pre>`;
+    if (m.apoio) h += `<div class="apoio"><p>${esc(m.apoio.texto)}</p><pre>${esc(m.apoio.sql)}</pre><button type="button" data-acao="apoio" data-i="${i}">Copiar para o terminal</button></div>`;
+    if (m.dicas) {
+      const rotulos = ['Dica 1: pista', 'Dica 2: modelo com lacunas', 'Dica 3: exemplo completo'];
+      for (let k = 0; k < r.dicas; k++) {
+        h += k === 0 ? `<p class="m-dica-texto"><strong>Pista.</strong> ${esc(m.dicas[0])}</p>` : `<p class="m-dica-rotulo">${k === 1 ? 'Modelo com lacunas' : 'Exemplo completo'}</p><pre>${esc(m.dicas[k])}</pre>`;
+      }
+      h += '<div class="m-botoes">';
+      if (r.dicas < 3) h += `<button type="button" data-acao="dica" data-i="${i}">${rotulos[r.dicas]}</button>`;
+      if (r.dicas >= 2) h += `<button type="button" data-acao="copiar" data-i="${i}">Copiar o ${r.dicas === 3 ? 'exemplo' : 'modelo'} para o terminal</button>`;
+      h += '</div>';
     }
-    h += '<div class="m-botoes">';
-    if (r.dicas < 3) h += `<button type="button" data-acao="dica" data-i="${i}">${rotulos[r.dicas]}</button>`;
-    if (r.dicas >= 2) h += `<button type="button" data-acao="copiar" data-i="${i}">Copiar o ${r.dicas === 3 ? 'exemplo' : 'modelo'} para o terminal</button>`;
-    h += '</div></div>';
-    return h;
+    return h + '</div>';
+  }
+
+  function htmlCabecalhoCapitulo(c) {
+    const cat = GUIA.CATEGORIAS[c.sigla];
+    if (!cat) return `<div class="cap-topo"><span class="cat cat-pre">PRÉ</span><div><h3>${esc(c.titulo)}</h3><p class="cap-foco">${esc(c.foco)}</p></div></div>
+      <button type="button" class="botao-claro botao-guia" data-acao="guia" data-cat="PRE">Ver os pré-requisitos no guia</button>`;
+    return `<div class="cap-topo"><span class="cat cat-${c.sigla.toLowerCase()}">${esc(c.sigla)}</span><div><h3>${esc(c.titulo)}: ${esc(cat.nome)}</h3><p class="cap-foco">${esc(cat.pergunta)}</p></div></div>
+      <p class="cap-def">${esc(cat.definicao.split('. ')[0])}.</p>
+      <button type="button" class="botao-claro botao-guia" data-acao="guia" data-cat="${esc(c.sigla)}">Ver ${esc(c.sigla)} no guia: definição, sintaxe e exemplos</button>`;
   }
 
   function htmlReflexao(c) {
+    if (!c.reflexao || !c.reflexao.length) return '';
     const salvo = diario.reflexoes[c.id];
     if (salvo) return `<div class="reflexao feita"><p><strong>Reflexão registrada.</strong> ${esc(salvo.slice(0, 140))}${salvo.length > 140 ? '...' : ''}</p><button type="button" class="botao-claro" data-acao="editar-reflexao" data-c="${c.id}">Editar</button></div>`;
-    return `<div class="reflexao"><label for="refl-${c.id}"><strong>Registro de reflexão da ${esc(c.titulo.split(':')[0])}</strong></label>
+    return `<div class="reflexao"><label for="refl-${c.id}"><strong>Registro de reflexão: ${esc(c.titulo)}</strong></label>
       <ul>${c.reflexao.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
       <textarea id="refl-${c.id}" rows="4" placeholder="Escreva com suas palavras, em duas ou três frases."></textarea>
       <button type="button" class="primario" data-acao="salvar-reflexao" data-c="${c.id}">Salvar reflexão</button></div>`;
@@ -241,28 +283,32 @@
         const estado = concluidas.has(m.id) ? 'feita' : i === atual ? 'atual' : 'futura';
         return `<li class="${estado}" data-n="${n}"${estado === 'atual' ? ' aria-current="step"' : ''}><span class="m-comando">${esc(m.comando)}</span><span class="m-titulo">${esc(m.titulo)}</span>${estado === 'atual' ? htmlMissaoAtual(m, i) : ''}</li>`;
       }).join('');
-      return `<section class="capitulo${completo ? ' completo' : ''}"><h3>${esc(c.titulo)}</h3><p class="cap-foco">${esc(c.foco)}</p><ol>${itens}</ol>${completo ? htmlReflexao(c) : ''}</section>`;
+      return `<section class="capitulo${completo ? ' completo' : ''}">${htmlCabecalhoCapitulo(c)}<ol>${itens}</ol>${completo ? htmlReflexao(c) : ''}</section>`;
     }).join('');
     for (const [id, v] of Object.entries(rascunhos)) { const t = $(id); if (t) t.value = v; }
     const f = document.querySelector('.livre');
     if (atual < 0) {
       const fim = f || document.createElement('div');
       fim.className = 'livre';
-      fim.innerHTML = '<h3>Modo livre</h3><p>Você completou as três aulas. Agora o clube é seu: jogue as rodadas, negocie no mercado, acompanhe as finanças e veja os jogadores envelhecerem a cada temporada. Não esqueça de baixar o relatório na aba Diário.</p>';
+      fim.innerHTML = '<h3>Modo livre</h3><p>Você completou os cinco módulos: DDL, DML, DQL, DCL e TCL. Agora o clube é seu: jogue as rodadas, negocie no mercado, acompanhe as finanças e veja os jogadores envelhecerem a cada temporada. Não esqueça de baixar o relatório na aba Diário.</p>';
       lista.after(fim);
     } else if (f) f.remove();
   }
 
   $('listaMissoes').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.acao === 'guia') { mostrarAba('guia'); mostrarGuia(b.dataset.cat); return; }
     const i = Number(b.dataset.i), m = MISSOES[i];
+    if (b.dataset.acao === 'apoio') { const t = $('sql'); t.value = m.apoio.sql; t.focus(); return; }
     if (b.dataset.acao === 'dica') { const r = reg(m.id); if (!r.inicio) r.inicio = agora(); r.dicas = Math.min(3, r.dicas + 1); salvarDiario(); renderMissoes(); }
     if (b.dataset.acao === 'copiar') { const r = reg(m.id); const t = $('sql'); t.value = m.dicas[Math.min(2, r.dicas - 1)]; t.focus(); }
     if (b.dataset.acao === 'prever') {
       const sel = document.querySelector(`input[name="prev-${m.id}"]:checked`);
       if (!sel) { b.textContent = 'Escolha uma opção antes'; return; }
       const escolha = Number(sel.value);
-      reg(m.id).previsao = { escolha, correta: escolha === m.previsao.correta, t: agora() };
+      const r = reg(m.id); if (!r.inicio) r.inicio = agora();
+      r.previsao = { escolha, correta: escolha === m.previsao.correta, t: agora() };
+      if (m.diagnostico) { jogo.meta('diag_' + m.id, r.previsao.correta ? 1 : 2); salvar(); salvarDiario(); atualizarTudo(); return; }
       salvarDiario(); renderMissoes(); renderDiario();
     }
     if (b.dataset.acao === 'salvar-reflexao') {
@@ -299,6 +345,10 @@
         <div><dt>Dicas usadas</dt><dd>${e.dicas}</dd></div>
         <div><dt>Previsões corretas</dt><dd>${e.prevCertas} de ${e.prevTotal}</dd></div>
       </dl>
+      <h3 class="subtitulo">Comandos por categoria</h3>
+      <table class="tabela-painel"><thead><tr><th>Categoria</th><th class="num">Comandos</th><th class="num">Com erro</th></tr></thead><tbody>${[...GUIA.ORDEM, 'UTIL', 'CALL'].filter(c => diario.categorias[c]).map(c => `<tr><td>${esc(NOME_CAT[c] || c)}</td><td class="num">${diario.categorias[c].comandos}</td><td class="num">${diario.categorias[c].erros}</td></tr>`).join('') || '<tr><td colspan="3">Nenhum comando ainda.</td></tr>'}</tbody></table>
+      <h3 class="subtitulo">Diagnóstico dos pré-requisitos</h3>
+      <ul class="lista-simples">${MISSOES.filter(m => m.diagnostico).map(m => { const r = diario.missoes[m.id]; return `<li>${esc(m.prereq)} ${esc(m.titulo)}: ${!r || !r.previsao ? 'não respondido' : r.previsao.correta ? 'correto' : 'revisar'}</li>`; }).join('')}</ul>
       <h3 class="subtitulo">Erros que viraram aprendizado</h3>
       ${erros.length ? `<table class="tabela-painel"><thead><tr><th>Erro</th><th>Significado</th><th class="num">Vezes</th></tr></thead><tbody>${erros.map(([c, n]) => `<tr><td>${esc(c)}</td><td>${esc(SIGNIFICADO_ERRO[c] || 'outro')}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="nota">Nenhum erro ainda. Errar faz parte: cada mensagem do banco explica uma regra.</p>'}
       <h3 class="subtitulo">Conquistas</h3>
@@ -324,8 +374,10 @@
     L.push(`Apelido: ${diario.apelido || '-'} | Turma: ${diario.turma || '-'} | Gerado em: ${fmtHora(agora())} | Início: ${fmtHora(diario.inicio)}`);
     L.push(`Clube: ${jogo.metaNum('registrado') === 1 ? jogo.resumo().clube.nome : 'não registrado'} | Temporada ${jogo.metaNum('temporada')}, rodada ${jogo.metaNum('rodada')}`);
     L.push('', `PROGRESSO: ${concluidas.size} de ${MISSOES.length} missões`);
-    for (const c of CAPITULOS) {
-      L.push('', c.titulo.toUpperCase());
+    L.push('', 'DIAGNÓSTICO DOS PRÉ-REQUISITOS');
+    for (const m of MISSOES.filter(x => x.diagnostico)) { const r = diario.missoes[m.id]; L.push(`- ${m.prereq} ${m.titulo}: ${!r || !r.previsao ? 'não respondido' : r.previsao.correta ? 'correto' : 'revisar'}`); }
+    for (const c of CAPITULOS.filter(x => x.id > 0)) {
+      L.push('', (c.titulo + (GUIA.CATEGORIAS[c.sigla] ? ': ' + GUIA.CATEGORIAS[c.sigla].nome : '')).toUpperCase());
       for (const m of MISSOES.filter(x => x.capitulo === c.id)) {
         const r = diario.missoes[m.id] || {};
         const prev = !m.previsao ? 'sem pergunta' : !r.previsao ? 'não respondida' : r.previsao.correta ? 'correta' : 'incorreta';
@@ -334,12 +386,14 @@
       L.push(`Reflexão: ${diario.reflexoes[c.id] || '(não registrada)'}`);
     }
     L.push('', 'ESTATÍSTICAS', `Comandos executados: ${diario.comandos} | Com erro: ${diario.comandosComErro} | Dicas: ${e.dicas} | Previsões corretas: ${e.prevCertas} de ${e.prevTotal}`);
+    L.push('', 'COMANDOS POR CATEGORIA');
+    for (const c of [...GUIA.ORDEM, 'UTIL', 'CALL', 'outro']) if (diario.categorias[c]) L.push(`- ${NOME_CAT[c] || c}: ${diario.categorias[c].comandos} comando(s), ${diario.categorias[c].erros} com erro`);
     L.push('', 'ERROS POR CÓDIGO');
     for (const [c, n] of Object.entries(diario.erros)) L.push(`- ${c} (${SIGNIFICADO_ERRO[c] || 'outro'}): ${n}`);
     L.push('', 'CONQUISTAS');
     for (const c of CONQUISTAS) if (diario.conquistas[c.id]) L.push(`- ${c.nome} (${fmtHora(diario.conquistas[c.id])})`);
     L.push('', 'REGISTRO DE COMANDOS');
-    for (const x of diario.registro) L.push(`[${new Date(x.t).toLocaleTimeString('pt-BR')}] [${x.missao}] ${x.ok ? 'OK' : 'ERRO ' + (x.codigo || '')}: ${x.sql.replace(/\s+/g, ' ')}`);
+    for (const x of diario.registro) L.push(`[${new Date(x.t).toLocaleTimeString('pt-BR')}] [${x.missao}] [${x.cat || '-'}] ${x.ok ? 'OK' : 'ERRO ' + (x.codigo || '')}: ${x.sql.replace(/\s+/g, ' ')}`);
     return L.join('\n');
   }
 
@@ -644,8 +698,47 @@
     a.innerHTML = `<h3>Nenhuma partida agora</h3><p>${jogo.metaNum('registrado') === 1 ? 'Quando a escalação estiver pronta, comece o jogo.</p><p><button type="button" class="primario" data-acao="jogar">Jogar a próxima rodada</button>' : 'Primeiro funde e registre o clube.'}</p>`;
   }
 
+  // ---------- aba Guia ----------
+  let guiaAtual = 'DDL';
+  function htmlComando(k) {
+    return `<article class="g-cmd"><h4>${esc(k.cmd)}</h4><p>${esc(k.para)}</p>
+      <p class="g-rot">Sintaxe</p><pre>${esc(k.sintaxe)}</pre>
+      <p class="g-rot">Exemplo no jogo</p><pre>${esc(k.exemplo)}</pre>
+      <button type="button" class="botao-claro" data-guia-copiar="${esc(k.exemplo)}">Copiar exemplo para o terminal</button>
+      ${k.nota ? `<p class="g-nota">${esc(k.nota)}</p>` : ''}</article>`;
+  }
+  function htmlGuia(sec) {
+    if (sec === 'SOBRE') return `<h3>Por que cinco categorias?</h3>${GUIA.SOBRE.map(p => `<p>${esc(p)}</p>`).join('')}
+      <table class="tabela-painel"><thead><tr><th>Sigla</th><th>Nome</th><th>Pergunta</th></tr></thead><tbody>${GUIA.ORDEM.map(c => `<tr><td><span class="cat cat-${c.toLowerCase()}">${c}</span></td><td>${esc(GUIA.CATEGORIAS[c].nome)}</td><td>${esc(GUIA.CATEGORIAS[c].pergunta)}</td></tr>`).join('')}</tbody></table>`;
+    if (sec === 'CONV') return `<h3>Como ler a sintaxe</h3><table class="tabela-painel"><tbody>${GUIA.CONVENCOES.map(([a, b]) => `<tr><td><code>${esc(a)}</code></td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>`;
+    if (sec === 'PRE') return `<h3>Pré-requisitos</h3><p>Para aproveitar o jogo, você precisa de quatro conhecimentos anteriores. O diagnóstico no início das missões ajuda a ver o que revisar.</p>${GUIA.PREREQUISITOS.map(p => `<p><strong>${esc(p.id)}. ${esc(p.nome)}.</strong> ${esc(p.texto)}</p>`).join('')}`;
+    if (sec === 'REF') return `<h3>Referências</h3><ul class="g-refs">${GUIA.REFERENCIAS.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`;
+    const c = GUIA.CATEGORIAS[sec];
+    let h = `<div class="g-cab"><span class="cat cat-${sec.toLowerCase()}">${esc(c.sigla)}</span><div><h3>${esc(c.nome)}</h3><p class="g-ingles">${esc(c.ingles)}</p></div></div>
+      <p class="g-pergunta">${esc(c.pergunta)}</p>
+      <p>${esc(c.definicao.replace(/\.$/, ''))} (${esc(c.fontes)}).</p>
+      <p><strong>No jogo:</strong> ${esc(c.noJogo)}</p>`;
+    h += c.comandos.map(htmlComando).join('');
+    if (c.extras) h += `<h4 class="g-sub">${esc(c.extras.titulo)}</h4><table class="tabela-painel">${c.extras.cabecalho ? `<thead><tr>${c.extras.cabecalho.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead>` : ''}<tbody>${c.extras.linhas.map(l => `<tr>${l.map((v, k) => `<td>${k === 0 ? `<code>${esc(v)}</code>` : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    h += `<h4 class="g-sub">Erros comuns</h4><table class="tabela-painel"><thead><tr><th>Código</th><th>O que é</th><th>O que fazer</th></tr></thead><tbody>${c.erros.map(([cod, o, f]) => `<tr><td>${cod || '-'}</td><td>${esc(o)}</td><td>${esc(f)}</td></tr>`).join('')}</tbody></table>`;
+    return h;
+  }
+  function renderGuia() {
+    const p = $('painel-guia'); if (!p) return;
+    const secoes = [['SOBRE', 'As categorias'], ...GUIA.ORDEM.map(c => [c, c]), ['CONV', 'Sintaxe'], ['PRE', 'Pré-requisitos'], ['REF', 'Referências']];
+    p.innerHTML = `<nav class="g-nav" aria-label="Seções do guia">${secoes.map(([id, rot]) => `<button type="button" data-guia="${id}" aria-pressed="${id === guiaAtual}">${esc(rot)}</button>`).join('')}</nav>
+      <div class="g-corpo">${htmlGuia(guiaAtual)}</div>
+      <p class="nota"><a href="guia.html" target="_blank" rel="noopener">Abrir o guia completo em versão para imprimir</a></p>`;
+  }
+  function mostrarGuia(sec) { guiaAtual = sec || 'DDL'; renderGuia(); const c = document.querySelector('.painel-corpo'); if (c) c.scrollTop = 0; }
+  $('painel-guia').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.guia) mostrarGuia(b.dataset.guia);
+    if (b.dataset.guiaCopiar) { const t = $('sql'); t.value = b.dataset.guiaCopiar; t.focus(); }
+  });
+
   // ---------- abas ----------
-  const ABAS = ['clube', 'partida', 'mapa', 'tabelas', 'diario'];
+  const ABAS = ['clube', 'partida', 'mapa', 'tabelas', 'guia', 'diario'];
   function mostrarAba(nome) {
     for (const a of ABAS) {
       const sel = a === nome;
@@ -656,6 +749,7 @@
     if (nome === 'mapa') renderMapa(jogo.resumo());
     if (nome === 'partida') desenharCampo();
     if (nome === 'diario') { $('aba-diario').classList.remove('alerta'); renderDiario(); }
+    if (nome === 'guia') renderGuia();
   }
   ABAS.forEach((a, i) => {
     const b = $('aba-' + a);
@@ -678,6 +772,7 @@
     renderDiario();
     if (!$('painel-mapa').hidden) renderMapa(r);
     if (!jogo.partida) renderPartidaVazia();
+    $('chipTx').hidden = !jogo.txAberta;
   }
 
   // ---------- terminal: teclado e botões ----------
@@ -700,6 +795,7 @@
     else { mensagemSistema(['Desfeito: o banco voltou ao estado anterior ao último comando que alterou dados.'], 'info'); concluidas = new Set(); verificarMissoes(false); conquistar('desfazer'); salvarDiario(); salvar(); atualizarTudo(); }
   });
   $('btnBaixar').addEventListener('click', () => {
+    if (jogo.txAberta) { mensagemSistema(['Há uma transação aberta. Termine com COMMIT ou ROLLBACK antes de baixar o banco.'], 'aviso'); return; }
     const blob = new Blob([jogo.exportar()], { type: 'application/x-sqlite3' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'liga-sql.sqlite'; a.click();
@@ -719,7 +815,7 @@
   window.addEventListener('resize', () => { if (!$('painel-mapa').hidden) renderMapa(jogo.resumo()); desenharCampo(); });
 
   function boasVindas() {
-    adicionarBloco(null, `<p class="msg boas-vindas"><strong>Bem-vindo à Liga SQL.</strong> Você vai fundar um clube de futebol e administrá-lo só com comandos SQL. Siga as missões à esquerda: a primeira é criar o banco do seu clube. Escreva o comando no terminal acima e execute com Ctrl + Enter.</p>`);
+    adicionarBloco(null, `<p class="msg boas-vindas"><strong>Bem-vindo à Liga SQL.</strong> Você vai fundar um clube de futebol e administrá-lo só com comandos SQL. O percurso segue as cinco categorias de comandos, nesta ordem: DDL (definir a estrutura), DML (manipular os dados), DQL (consultar), DCL (controlar o acesso) e TCL (controlar transações). Comece pelo diagnóstico à esquerda. Cada comando que você executar mostra a sua categoria, e a aba Guia traz a sintaxe de todos eles. Execute com Ctrl + Enter.</p>`);
   }
 
   // ---------- início ----------

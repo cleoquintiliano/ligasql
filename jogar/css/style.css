@@ -360,3 +360,53 @@ dialog button.primario { border: none; border-radius: 6px; padding: 7px 16px; }
 @media (prefers-reduced-motion: reduce) {
   .marcador.gol .m-gols { animation: none; }
 }
+
+/* ---------- v0.4: categorias de comandos ---------- */
+.cat {
+  display: inline-block; flex: none; font-family: var(--f-codigo); font-weight: 600; font-size: 11.5px; line-height: 1;
+  padding: 4px 6px; border-radius: 4px; color: var(--placar); background: #d5dbd5; letter-spacing: 0;
+}
+.cat-ddl { background: #9cc3f0; }
+.cat-dml { background: #8fd7a6; }
+.cat-dql { background: var(--led); }
+.cat-dcl { background: #cdb6f2; }
+.cat-tcl { background: #f3ad74; }
+.cat-pre { background: #d5dbd5; }
+.cat-util, .cat-call { background: transparent; color: var(--info); border: 1px solid var(--placar-3); }
+.bloco-topo { display: flex; gap: 8px; align-items: flex-start; }
+.bloco-topo .cat { margin-top: 1px; }
+.bloco-topo .bloco-cmd { flex: 1; min-width: 0; }
+.chip-tx {
+  margin: 0; align-self: center; background: #f3ad74; color: var(--placar); font-weight: 600; font-size: 13px;
+  padding: 6px 10px; border-radius: 6px;
+}
+.cap-topo { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; }
+.cap-topo .cat { margin-top: 5px; font-size: 13px; }
+.cap-topo h3 { margin: 0 !important; }
+.cap-def { font-size: 13.5px; color: var(--tinta-2); margin: 2px 0 6px; }
+.botao-guia { font-size: 13px !important; margin-bottom: 8px; }
+.apoio { border: 1px dashed var(--linha); border-radius: 8px; background: #fff; padding: 8px 10px; margin: 0 0 10px; }
+.apoio p { margin: 0 0 6px !important; font-size: 13.5px !important; color: var(--tinta-2); }
+.apoio button { background: #fff; border: 1px solid var(--linha); border-radius: 6px; padding: 4px 10px; font-size: 13px; }
+.revisao { background: #fff7d1; border-radius: 6px; padding: 6px 8px; font-size: 13.5px !important; }
+
+/* Guia */
+.g-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.g-nav button { background: #fff; border: 1px solid var(--linha); border-radius: 6px; padding: 4px 9px; font-size: 13.5px; cursor: pointer; }
+.g-nav button[aria-pressed="true"] { background: var(--gramado); color: var(--giz); border-color: var(--gramado); }
+.g-corpo h3 { font-family: var(--f-titulo); font-size: 21px; margin: 0; }
+.g-corpo p { font-size: 14.5px; }
+.g-cab { display: flex; gap: 10px; align-items: center; }
+.g-cab .cat { font-size: 15px; padding: 6px 8px; }
+.g-ingles { margin: 0; font-size: 13px; color: var(--tinta-2); font-style: italic; }
+.g-pergunta { font-family: var(--f-titulo); font-size: 18px; color: var(--gramado); margin: 10px 0 4px; }
+.g-cmd { background: #fff; border: 1px solid var(--linha); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.g-cmd h4 { font-family: var(--f-codigo); font-size: 14px; margin: 0 0 2px; }
+.g-cmd p { margin: 0 0 6px; }
+.g-cmd pre { background: var(--placar); color: #dfe8f5; border-radius: 6px; padding: 8px 10px; font-size: 12.5px; white-space: pre-wrap; margin: 0 0 8px; }
+.g-rot { font-size: 12.5px !important; color: var(--tinta-2); margin: 6px 0 2px !important; }
+.g-nota { font-size: 13px !important; color: var(--tinta-2); margin-top: 6px !important; }
+.g-sub { font-family: var(--f-titulo); font-size: 17px; margin: 16px 0 6px; }
+.g-refs { padding-left: 18px; font-size: 13.5px; }
+.g-refs li { margin-bottom: 6px; }
+.g-corpo code { font-family: var(--f-codigo); font-size: 12.5px; }
