@@ -87,3 +87,5 @@ BRITO, Cléo Quintiliano Fernandes de. **Liga SQL**: jogo educacional para o ens
 ## Autor
 
 Cléo Quintiliano F. de Brito, professor de Computação, mestrando do Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).
+
+Orientador: Prof. Dr. Rogério Ferreira da Silva (Universidade Federal do Paraná, UFPR).
