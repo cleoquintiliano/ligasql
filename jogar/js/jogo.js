@@ -494,14 +494,16 @@
       this.verificarPermissao(s);
       const { sql: t, notas } = traduzir(s);
       if (/^ALTER\s+TABLE\s+\S+\s+(MODIFY|CHANGE)\b/i.test(t))
-        throw new ErroSQL(1064, 'ALTER TABLE ... MODIFY e CHANGE existem no MySQL, mas não no SQLite desta versão web. Aqui use ADD COLUMN, RENAME COLUMN ou DROP COLUMN.');
+        throw new ErroSQL(1064, 'ALTER TABLE ... MODIFY e CHANGE existem no MySQL, mas não no SQLite desta versão web. Aqui use ADD COLUMN, RENAME COLUMN ou DROP COLUMN. Cuidado no MySQL: MODIFY redefine a coluna inteira, e as restrições que você não repetir no comando (NOT NULL, DEFAULT, UNIQUE) são removidas sem aviso.');
       if (this.partida && /^\s*(INSERT|UPDATE|DELETE)\b/i.test(t) && /v_minha_escalacao/i.test(t))
         throw new ErroSQL(1644, 'A partida está em andamento: para substituir, use UPDATE v_minha_escalacao SET jogador_id = (quem entra) WHERE jogador_id = (quem sai);');
 
+      const efeitos = this.preverEfeitos(s);
       const res = this.db.exec(t);
       const alterou = this.db.getRowsModified();
       this.registrarFlags(s);
       const saida = [];
+      const avisosEfeito = efeitos ? efeitos() : [];
       for (const n of notas) saida.push({ tipo: 'mensagem', nivel: 'info', texto: n });
       if (res.length) {
         const r = res[res.length - 1];
@@ -524,7 +526,79 @@
       else if (/^COMMIT/i.test(verbo)) saida.push({ tipo: 'mensagem', nivel: 'ok', texto: 'Transação confirmada (COMMIT).' });
       else if (/^ROLLBACK/i.test(verbo)) saida.push({ tipo: 'mensagem', nivel: 'ok', texto: 'Transação desfeita (ROLLBACK): nada do que foi feito nela ficou gravado.' });
       else saida.push({ tipo: 'mensagem', nivel: 'ok', texto: 'Comando executado.' });
+      for (const a of avisosEfeito) saida.push({ tipo: 'mensagem', nivel: 'aviso', efeito: true, texto: a });
       return saida;
+    }
+
+    // ---- v0.5: efeitos colaterais de comandos que mudam a estrutura ----
+    // Conta o que existe antes do comando e devolve uma função que, depois do comando aceito,
+    // descreve o que mudou além do óbvio (dados perdidos, valores preenchidos, referências quebradas).
+    preverEfeitos(s) {
+      const contar = t => { try { return this.q1(`SELECT COUNT(*) AS n FROM "${t}"`).n; } catch (e) { return 0; } };
+      const existe = t => this.existeTabela(t);
+      const desfazer = ' Se foi engano, o botão Desfazer do jogo volta ao estado anterior; num servidor MySQL real, só um backup recuperaria.';
+      const ESTATUTO = { clube: ['id', 'nome', 'sigla', 'cidade_id', 'ano_fundacao', 'cor_principal', 'cor_secundaria'], estadio: ['id', 'nome', 'capacidade', 'clube_id'] };
+      const reg = this.metaNum('registrado') === 1;
+      let m;
+      if ((m = s.match(/^ALTER\s+TABLE\s+[`"]?(\w+)[`"]?\s+DROP\s+(?:COLUMN\s+)?[`"]?(\w+)/i))) {
+        const [, t, c] = m; const n = contar(t);
+        return () => [`Efeito colateral: a coluna ${c} saiu da estrutura de ${t}${n === 1 ? ', junto com o valor que a única linha da tabela guardava nela' : n ? `, junto com os valores que as ${n} linhas da tabela guardavam nela` : ' (a tabela estava vazia, então nenhum dado se perdeu)'}. DDL não pede confirmação.${desfazer}`]
+          .concat(!reg && ESTATUTO[t.toLowerCase()] && ESTATUTO[t.toLowerCase()].includes(c.toLowerCase()) ? [`O estatuto da federação exige a coluna ${c} em ${t}: o registro do clube vai apontar essa pendência.`] : []);
+      }
+      if ((m = s.match(/^ALTER\s+TABLE\s+[`"]?(\w+)[`"]?\s+ADD\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?([\s\S]*)$/i)) && !/^\s*(CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK|INDEX|KEY)\b/i.test(m[2] + ' ')) {
+        const [, t, c, resto] = m; const n = contar(t);
+        if (!n) return null;
+        const pad = resto.match(/\bDEFAULT\s+('(?:[^']|'')*'|[^\s,]+)/i);
+        return () => [pad
+          ? `Efeito colateral: ${n === 1 ? 'a linha que já existia recebeu' : `as ${n} linhas que já existiam receberam`} o valor padrão ${pad[1]} na coluna ${c}.`
+          : `Efeito colateral: ${n === 1 ? 'a linha que já existia ficou' : `as ${n} linhas que já existiam ficaram`} com NULL na coluna ${c}, porque o comando não tinha DEFAULT. Para preencher, use UPDATE ${t} SET ${c} = ...;`];
+      }
+      if ((m = s.match(/^ALTER\s+TABLE\s+[`"]?(\w+)[`"]?\s+RENAME\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?\s+TO\s+[`"]?(\w+)/i)) && !/^ALTER\s+TABLE\s+\S+\s+RENAME\s+TO\b/i.test(s)) {
+        const [, t, a, b] = m;
+        return () => [`Efeito colateral: a coluna ${a} de ${t} agora se chama ${b}. Consultas, dicas e comandos que usavam o nome ${a} precisam ser reescritos.`]
+          .concat(!reg && ESTATUTO[t.toLowerCase()] && ESTATUTO[t.toLowerCase()].includes(a.toLowerCase()) ? [`O estatuto da federação exige a coluna ${a} em ${t}: o registro do clube vai apontar essa pendência.`] : []);
+      }
+      if ((m = s.match(/^(?:ALTER\s+TABLE\s+[`"]?(\w+)[`"]?\s+RENAME\s+TO|RENAME\s+TABLE\s+[`"]?(\w+)[`"]?\s+TO)\s+[`"]?(\w+)/i))) {
+        const t = m[1] || m[2], u = m[3];
+        const dependentes = this.tabelasDoAluno().filter(x => x.toLowerCase() !== t.toLowerCase() && this.q(`PRAGMA foreign_key_list("${x}")`).some(f => f.table.toLowerCase() === t.toLowerCase()));
+        return () => [`Efeito colateral: a tabela ${t} agora se chama ${u}.${dependentes.length ? ` As chaves estrangeiras de ${dependentes.join(', ')} foram atualizadas pelo SGBD e passam a apontar para ${u}.` : ''} Consultas antigas precisam usar o novo nome.`]
+          .concat(!reg && ESTATUTO[t.toLowerCase()] ? [`O estatuto da federação exige uma tabela chamada ${t}: o registro do clube vai apontar essa pendência.`] : []);
+      }
+      if ((m = s.match(/^DROP\s+TABLE\s+(IF\s+EXISTS\s+)?[`"]?(\w+)/i))) {
+        const t = m[2];
+        if (!existe(t)) return m[1] ? () => [`Nada foi apagado: a tabela ${t} não existia, e IF EXISTS evitou o erro.`] : null;
+        const n = contar(t);
+        return () => {
+          const quebradas = this.tabelasDoAluno().filter(x => this.q(`PRAGMA foreign_key_list("${x}")`).some(f => f.table.toLowerCase() === t.toLowerCase()));
+          return [`Efeito colateral: DROP TABLE apagou a estrutura de ${t} (colunas e restrições) e ${n === 1 ? 'a única linha' : n ? `as ${n} linhas` : 'nenhuma linha (estava vazia)'}${n ? ' que ela guardava' : ''}. Não há confirmação.${desfazer}`]
+            .concat(quebradas.length ? [`A tabela ${quebradas.join(', ')} ainda declara FOREIGN KEY para ${t}, que não existe mais: as próximas inserções nela vão falhar até ${t} ser criada de novo.`] : []);
+        };
+      }
+      if ((m = s.match(/^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+[`"]?(\w+)/i)) && existe(m[1])) {
+        const t = m[1];
+        return () => [`Atenção: a tabela ${t} já existia, e IF NOT EXISTS fez o comando não mudar nada. A estrutura antiga continua valendo: colunas e restrições novas que você escreveu não foram criadas. Confira com DESCRIBE ${t};`];
+      }
+      return null;
+    }
+
+    tabelasDoAluno() {
+      return this.q("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_%' ESCAPE '\\'").map(x => x.name).filter(n => !TABELAS_MUNDO.includes(n));
+    }
+
+    // ---- v0.5: tabelas do aluno e relacionamentos (para o diagrama) ----
+    relacionamentos() {
+      const minhas = this.tabelasDoAluno().sort();
+      const ligacoes = [];
+      for (const t of minhas) for (const f of this.q(`PRAGMA foreign_key_list("${t}")`)) ligacoes.push({ de: t, coluna: f.from, para: f.table, colunaPara: f.to || 'id' });
+      const nomes = new Set(minhas);
+      const real = n => { const r = this.q1("SELECT name FROM sqlite_master WHERE type = 'table' AND lower(name) = lower(?)", [n]); return r ? r.name : null; };
+      for (const l of ligacoes) { const r = real(l.para); l.existe = !!r; if (r) { l.para = r; nomes.add(r); } }
+      const tabelas = [...nomes].map(n => {
+        const fks = ligacoes.filter(l => l.de === n).map(l => l.coluna.toLowerCase());
+        return { nome: n, dono: TABELAS_MUNDO.includes(n) ? 'mundo' : 'você',
+          colunas: this.colunas(n).map(c => ({ nome: c.name, tipo: c.type || '', pk: !!c.pk, fk: fks.includes(c.name.toLowerCase()), notnull: !!c.notnull })) };
+      });
+      return { tabelas, ligacoes: ligacoes.filter(l => l.existe) };
     }
 
     verificarPermissao(s) {

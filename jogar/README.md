@@ -1,10 +1,16 @@
-# Liga SQL: gestão de clubes com SQL (v0.4.1)
+# Liga SQL: gestão de clubes com SQL (v0.5)
 
 Autor: Cléo Quintiliano F. de Brito
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
 Esta versão roda inteira no navegador e pode ser publicada no GitHub Pages. Público-alvo: estudantes dos cursos técnicos em Desenvolvimento de Sistemas e em Informática para Internet.
+
+## Novidades da versão 0.5
+
+* **O que falta na missão.** Cada missão mostra a lista "O que a missão pede", conferida no banco a cada comando. Quando um comando é aceito mas a missão não termina, o terminal diz o que ainda falta e, se for o caso, como corrigir (por exemplo, recriar a tabela para incluir NOT NULL ou FOREIGN KEY). Assim não há falha silenciosa. As tabelas clube e estadio só contam como concluídas quando cumprem todo o estatuto, o mesmo que a federação vai exigir no registro.
+* **Diagrama das tabelas.** A aba Tabelas mostra um diagrama das tabelas do estudante, com PK, FK, NOT NULL e tipos. Cada chave estrangeira vira uma seta da coluna FK para a coluna referenciada, com a cardinalidade N:1. Tabelas do mundo referenciadas (como cidades) aparecem tracejadas. Quando uma FOREIGN KEY é criada, o terminal anuncia o relacionamento e a nova ligação é desenhada com destaque.
+* **Efeitos colaterais.** Comandos que mudam a estrutura avisam o que acontece além do óbvio: DROP TABLE (estrutura e linhas apagadas, tabelas que ficaram com FK para uma tabela inexistente), ALTER TABLE ... DROP COLUMN (valores perdidos), ADD COLUMN (linhas existentes com NULL ou com o DEFAULT), RENAME (consultas antigas e estatuto), CREATE TABLE IF NOT EXISTS sobre tabela existente (nada muda) e MODIFY (no MySQL, restrições omitidas são removidas).
 
 ## Novidades da versão 0.4.1
 

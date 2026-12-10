@@ -363,6 +363,102 @@
     }
   ];
 
+  // ---------- v0.5: requisitos de cada missão ----------
+  // Cada requisito é [texto para o estudante, função que confere no banco, como corrigir (opcional)]. O painel da missão mostra
+  // a lista com o que já foi cumprido, e o terminal avisa o que ainda falta quando um comando é aceito
+  // mas a missão não termina (para não haver "falha silenciosa").
+  const cols = (j, t) => j.existeTabela(t) ? Object.fromEntries(j.colunas(t).map(c => [c.name.toLowerCase(), c])) : {};
+  const fk = (j, t, de, para) => j.existeTabela(t) && j.q(`PRAGMA foreign_key_list("${t}")`).some(f => f.from.toLowerCase() === de && f.table.toLowerCase() === para);
+  const sqlDe = (j, t) => (j.q1("SELECT sql FROM sqlite_master WHERE lower(name) = lower(?)", [t]) || {}).sql || '';
+  const temPk = (j, t) => Object.values(cols(j, t)).some(c => c.pk);
+  const linhas = (j, t) => { try { return j.q1(`SELECT COUNT(*) AS n FROM "${t}"`).n; } catch (e) { return 0; } };
+  const flag = k => j => j.metaNum(k) === 1;
+  const ou = (f, g) => j => { try { return f(j) || g(j); } catch (e) { return false; } };
+  const REQ = {
+    banco: [['Criar o banco com CREATE DATABASE', j => !!j.meta('banco')]],
+    tabela_clube: [
+      ['Criar a tabela clube', j => j.existeTabela('clube')],
+      ['Declarar a chave primária (id INT PRIMARY KEY)', j => temPk(j, 'clube'), 'Restrições como essa não mudam com ALTER nesta versão web: apague a tabela (DROP TABLE clube;) e crie de novo, já com a restrição.'],
+      ['Ter as colunas nome e sigla', j => !!(cols(j, 'clube').nome && cols(j, 'clube').sigla)],
+      ['Declarar nome e sigla como NOT NULL (obrigatórios)', j => { const c = cols(j, 'clube'); return !!(c.nome && c.sigla && c.nome.notnull && c.sigla.notnull); }, 'Restrições como essa não mudam com ALTER nesta versão web: apague a tabela (DROP TABLE clube;) e crie de novo, já com a restrição.'],
+      ['Ter a coluna cidade_id', j => !!cols(j, 'clube').cidade_id],
+      ['Declarar cidade_id como FOREIGN KEY para cidades(id)', j => fk(j, 'clube', 'cidade_id', 'cidades'), 'Restrições como essa não mudam com ALTER nesta versão web: apague a tabela (DROP TABLE clube;) e crie de novo, já com a restrição.'],
+      ['Ter as colunas ano_fundacao, cor_principal e cor_secundaria', j => { const c = cols(j, 'clube'); return !!(c.ano_fundacao && c.cor_principal && c.cor_secundaria); }]
+    ],
+    tabela_estadio: [
+      ['Criar a tabela estadio', j => j.existeTabela('estadio')],
+      ['Declarar a chave primária (id INT PRIMARY KEY)', j => temPk(j, 'estadio'), 'Restrições como essa não mudam com ALTER nesta versão web: apague a tabela (DROP TABLE estadio;) e crie de novo, já com a restrição.'],
+      ['Ter as colunas nome, capacidade e clube_id', j => { const c = cols(j, 'estadio'); return !!(c.nome && c.capacidade && c.clube_id); }],
+      ['Limitar a capacidade com CHECK (capacidade <= 15000)', j => /CHECK\s*\([^)]*capacidade/i.test(sqlDe(j, 'estadio')), 'Restrições como essa não mudam com ALTER nesta versão web: apague a tabela (DROP TABLE estadio;) e crie de novo, já com a restrição.'],
+      ['Declarar clube_id como FOREIGN KEY para clube(id)', j => fk(j, 'estadio', 'clube_id', 'clube'), 'Restrições como essa não mudam com ALTER nesta versão web: apague a tabela (DROP TABLE estadio;) e crie de novo, já com a restrição.']
+    ],
+    alter: [['Acrescentar a coluna mascote à tabela clube', j => !!cols(j, 'clube').mascote]],
+    drop: [
+      ['Criar a tabela de rascunho', ou(flag('usou_drop'), j => j.existeTabela('rascunho'))],
+      ['Apagar a tabela com DROP TABLE', flag('usou_drop')]
+    ],
+    inserir: [
+      ['Inserir o clube (1 linha em clube)', ou(flag('registrado'), j => linhas(j, 'clube') >= 1)],
+      ['Inserir o estádio ligado ao clube (1 linha em estadio)', ou(flag('registrado'), j => linhas(j, 'estadio') >= 1)],
+      ['Cumprir o estatuto até a federação aprovar o registro (veja SELECT * FROM v_pendencias;)', flag('registrado')]
+    ],
+    ingresso: [['Alterar preco_ingresso com UPDATE v_meu_clube', flag('usou_ingresso')]],
+    contratar: [['Contratar um jogador com INSERT INTO v_contratacoes', j => j.metaNum('contratacoes') >= 1]],
+    escalar: [
+      ['Ter um jogador contratado (missão anterior)', j => j.metaNum('ultima_contratacao') > 0],
+      ['Colocar o contratado entre os 11 titulares com UPDATE v_minha_escalacao', j => { const id = j.metaNum('ultima_contratacao'); return !!id && !!j.q1('SELECT 1 FROM escalacoes WHERE jogador_id = ?', [id]); }]
+    ],
+    dispensar: [['Dispensar um reserva com DELETE FROM v_meu_elenco WHERE id = ...', j => j.metaNum('dispensas') >= 1]],
+    selecionar: [
+      ['Consultar a visão v_meu_elenco', flag('viu_elenco')],
+      ['Ordenar o resultado com ORDER BY', flag('usou_order')]
+    ],
+    filtrar: [['Consultar v_mercado com uma condição WHERE', flag('filtrou_mercado')]],
+    jogar: [['Jogar a primeira rodada (botão ou CALL jogar_rodada();)', j => j.metaNum('rodada') >= 1 || j.metaNum('temporada') > 1]],
+    agregar: [
+      ['Usar uma função de agregação (COUNT, SUM, AVG, MIN ou MAX)', ou(flag('analisou_eventos'), flag('usou_agregacao'))],
+      ['Agrupar com GROUP BY', ou(flag('analisou_eventos'), flag('usou_group'))],
+      ['Fazer isso na tabela eventos_partida', flag('analisou_eventos')]
+    ],
+    juntar: [['Juntar duas tabelas com JOIN ... ON', flag('usou_join')]],
+    having: [
+      ['Agrupar com GROUP BY', ou(flag('usou_having'), flag('usou_group'))],
+      ['Filtrar os grupos com HAVING', flag('usou_having')]
+    ],
+    usuario: [['Criar uma conta com CREATE USER', flag('criou_usuario')]],
+    conceder: [
+      ['Conceder um privilégio com GRANT', flag('usou_grant')],
+      ['Conferir com SHOW GRANTS', flag('viu_grants')]
+    ],
+    revogar: [['Retirar um privilégio com REVOKE', flag('usou_revoke')]],
+    lgpd: [
+      ['Tentar consultar a tabela lesoes (e ler a recusa)', flag('tentou_lesoes')],
+      ['Consultar a visão v_permissoes', flag('viu_permissoes')],
+      ['Consultar a visão v_disponibilidade', flag('viu_disponibilidade')]
+    ],
+    rollback: [
+      ['Abrir uma transação com START TRANSACTION', ou(flag('usou_rollback'), j => !!j.txAberta)],
+      ['Alterar algo dentro da transação', ou(flag('usou_rollback'), j => !!j.txAberta && j.mudancasTx > 0)],
+      ['Desfazer com ROLLBACK', flag('usou_rollback')]
+    ],
+    commit: [
+      ['Abrir uma transação com START TRANSACTION', ou(flag('usou_commit'), j => !!j.txAberta)],
+      ['Alterar algo dentro da transação', ou(flag('usou_commit'), j => !!j.txAberta && j.mudancasTx > 0)],
+      ['Confirmar com COMMIT', flag('usou_commit')]
+    ],
+    savepoint: [
+      ['Criar um ponto de salvamento com SAVEPOINT dentro da transação', ou(flag('usou_savepoint'), j => !!j.txAberta && (j.savepoints || []).length > 0)],
+      ['Voltar ao ponto (ROLLBACK TO) ou encerrar a transação', flag('usou_savepoint')]
+    ],
+    atomicidade: [
+      ['Contratar um jogador dentro de uma transação', ou(flag('rollback_contratacao'), j => !!j.txAberta && !!j.contratouTx)],
+      ['Desfazer a contratação inteira com ROLLBACK', flag('rollback_contratacao')]
+    ]
+  };
+  for (const m of MISSOES) if (REQ[m.id]) m.req = REQ[m.id];
+  // As duas tabelas do estatuto só contam quando cumprem todos os requisitos, como a federação vai exigir no registro.
+  for (const id of ['tabela_clube', 'tabela_estadio']) { const m = MISSOES.find(x => x.id === id); m.feito = j => m.req.every(([, f]) => { try { return f(j); } catch (e) { return false; } }); }
+
   const api = { MISSOES, CAPITULOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { raiz.MISSOES = MISSOES; raiz.CAPITULOS = CAPITULOS; }

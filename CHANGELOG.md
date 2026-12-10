@@ -2,6 +2,15 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.5.0] - 2026-12-09
+
+**O que falta na missão, diagrama e efeitos colaterais.** Cada missão mostra o que pede e o terminal avisa o que falta; primeiro diagrama das tabelas; avisos de efeitos colaterais em comandos de estrutura.
+
+- Lista O que a missão pede, conferida no banco a cada comando, e aviso no terminal quando a missão ainda não terminou.
+- As tabelas clube e estadio só concluem quando cumprem todo o estatuto.
+- Diagrama das tabelas do estudante na aba Tabelas, com anúncio de relacionamento criado.
+- Avisos de efeito colateral em DROP TABLE, ALTER TABLE (DROP, ADD, RENAME), CREATE TABLE IF NOT EXISTS e MODIFY.
+
 ## [0.4.1] - 2026-12-09
 
 **Missões consultáveis, larguras ajustáveis e autoria.** Missões concluídas podem ser revistas, as três áreas da tela têm largura ajustável e a autoria aparece no jogo.
@@ -60,6 +69,7 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.5.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.5.0
 [0.4.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.1
 [0.4.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.0
 [0.3.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.3.0

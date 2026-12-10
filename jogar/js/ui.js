@@ -50,7 +50,7 @@
     if (x.tipo === 'transacao') return `<div class="transacao"><p>Transação executada:</p>${x.passos.map(p => `<code>${esc(p)}</code>`).join('')}</div>`;
     if (x.tipo === 'mensagem') {
       const cod = x.codigo ? `<span class="codigo">Erro ${x.codigo}</span>` : '';
-      return `<p class="msg ${x.nivel}">${cod}${esc(x.texto)}</p>`;
+      return `<p class="msg ${x.nivel}${x.efeito ? ' efeito' : ''}">${cod}${esc(x.texto)}</p>`;
     }
     return '';
   }
@@ -71,7 +71,7 @@
 
   // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
   const CHAVE_DIARIO = 'liga-sql-diario-v4';
-  const VERSAO = '0.4.1';
+  const VERSAO = '0.5';
   const NOME_CAT = { UTIL: 'utilitário', CALL: 'procedimento' };
   const SIGNIFICADO_ERRO = {
     1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
@@ -171,6 +171,7 @@
     if (historico[historico.length - 1] !== texto) historico.push(texto);
     posHist = historico.length;
     const emPartida = !!jogo.partida;
+    const atualAntes = (MISSOES.find(x => !concluidas.has(x.id)) || {}).id;
     const resultados = jogo.executar(texto);
     const grupos = [];
     for (const r of resultados) {
@@ -182,6 +183,8 @@
     const eventos = resultados.filter(r => r.tipo === 'evento').map(r => r.evento);
     salvar();
     atualizarTudo();
+    anunciarLigacoes();
+    avisarFalta(texto, resultados, atualAntes);
     if (eventos.includes('partida')) iniciarAnimacao();
   }
 
@@ -226,6 +229,7 @@
     let h = `<div class="m-corpo"><p class="m-situacao">${esc(m.situacao)}</p>`;
     if (m.conceito) h += `<p><strong>Conceito.</strong> ${esc(m.conceito)}</p>`;
     h += `<p><strong>Desafio.</strong> ${esc(m.desafio)}</p>`;
+    h += htmlRequisitos(m);
     if (m.previsao) {
       const p = m.previsao, resp = r.previsao;
       const revisao = m.diagnostico && resp && !resp.correta ? GUIA.PREREQUISITOS.find(x => x.id === m.prereq) : null;
@@ -249,6 +253,44 @@
     return h + '</div>';
   }
 
+  // v0.5: lista do que a missão pede, conferida no banco a cada comando
+  function estadoRequisitos(m) {
+    return (m.req || []).map(([texto, f, como]) => { let ok = false; try { ok = !!f(jogo); } catch (e) { ok = false; } return { texto, ok, como }; });
+  }
+  function htmlRequisitos(m) {
+    const st = estadoRequisitos(m);
+    if (!st.length) return '';
+    const feitos = st.filter(x => x.ok).length;
+    return `<div class="requisitos"><p class="req-titulo"><strong>O que a missão pede</strong> <span>${feitos} de ${st.length}</span></p>
+      <ul>${st.map(x => `<li class="${x.ok ? 'ok' : 'falta'}"><span class="req-marca" aria-hidden="true">${x.ok ? '✓' : ''}</span>${esc(x.texto)}<span class="sr-only">${x.ok ? ' (cumprido)' : ' (falta)'}</span></li>`).join('')}</ul></div>`;
+  }
+  // A dica de correção só aparece quando a tabela já existe (antes disso, basta criá-la certa).
+  function jogoTemParcial(x) { const t = (x.como.match(/DROP TABLE (\w+)/) || [])[1]; return !!t && jogo.existeTabela(t); }
+  const ultimoReq = {};
+  function avisarFalta(texto, resultados, atualAntes) {
+    const m = MISSOES.find(x => !concluidas.has(x.id));
+    if (!m || m.diagnostico || !m.req) return;
+    const st = estadoRequisitos(m);
+    const assinatura = st.map(x => x.ok ? 1 : 0).join('');
+    const antes = ultimoReq[m.id]; ultimoReq[m.id] = assinatura;
+    if (st.every(x => x.ok)) return;
+    if (resultados.some(r => r.nivel === 'erro')) return;
+    if (!resultados.some(r => r.tipo === 'tabela' || r.nivel === 'ok' || r.nivel === 'info')) return;
+    const cap = CAPITULOS.find(c => c.id === m.capitulo);
+    const cats = new Set(resultados.map(r => r.comando).filter(Boolean).map(c => GUIA.categoriaDe(c)));
+    const faltam = st.filter(x => !x.ok);
+    const lista = `${faltam.length === 1 ? 'Falta:' : `Faltam ${faltam.length} itens:`}</p><ul>${faltam.map(x => `<li>${esc(x.texto)}</li>`).join('')}</ul>${[...new Set(faltam.filter(x => x.como && jogoTemParcial(x)).map(x => x.como))].map(c => `<p class="req-como">Como corrigir: ${esc(c)}</p>`).join('')}</div>`;
+    if (atualAntes !== m.id) {
+      // A missão acabou de virar a atual: só comenta se o estudante já adiantou parte dela.
+      const feitos = st.length - faltam.length;
+      if (feitos) adicionarBloco(null, `<div class="msg falta-missao"><p><strong>Próxima missão: "${esc(m.titulo)}".</strong> Você já cumpriu ${feitos} de ${st.length} itens. ${lista}`);
+      return;
+    }
+    const relevante = (antes !== undefined && antes !== assinatura) || (cap && cats.has(cap.sigla));
+    if (!relevante) return;
+    adicionarBloco(null, `<div class="msg falta-missao"><p><strong>O comando foi aceito, mas a missão "${esc(m.titulo)}" ainda não terminou.</strong> ${lista}`);
+  }
+
   // v0.4.1: missões concluídas continuam consultáveis (situação, conceito, desafio, resposta e uma solução possível)
   const abertas = new Set();
   function htmlMissaoRevisao(m, i) {
@@ -256,6 +298,7 @@
     let h = `<div class="m-corpo"><p class="m-situacao">${esc(m.situacao)}</p>`;
     if (m.conceito) h += `<p><strong>Conceito.</strong> ${esc(m.conceito)}</p>`;
     h += `<p><strong>Desafio.</strong> ${esc(m.desafio)}</p>`;
+    h += htmlRequisitos(m);
     if (m.previsao) {
       const p = m.previsao, resp = r.previsao;
       h += `<div class="revisao-prev"><p><strong>${m.diagnostico ? 'Pergunta' : 'Previsão'}.</strong> ${esc(p.pergunta)}</p>`;
@@ -486,8 +529,92 @@
       <p class="nota" style="margin-top:8px">O extrato completo está em <code>SELECT * FROM v_extrato;</code></p>`;
   }
 
+  // ---------- v0.5: diagrama das tabelas do estudante ----------
+  const chaveLig = l => `${l.de}.${l.coluna}>${l.para}.${l.colunaPara}`;
+  let ligacoesConhecidas = null, ligacoesNovas = new Set();
+  function sincronizarLigacoes() { try { ligacoesConhecidas = new Set(jogo.relacionamentos().ligacoes.map(chaveLig)); ligacoesNovas = new Set(); } catch (e) { ligacoesConhecidas = new Set(); } }
+  function anunciarLigacoes() {
+    const atuais = jogo.relacionamentos().ligacoes;
+    const chaves = new Set(atuais.map(chaveLig));
+    if (ligacoesConhecidas) {
+      const novas = atuais.filter(l => !ligacoesConhecidas.has(chaveLig(l)));
+      if (!novas.length) ligacoesNovas = new Set();
+      if (novas.length) {
+        ligacoesNovas = new Set(novas.map(chaveLig));
+        adicionarBloco(null, novas.map(l => `<p class="msg ligacao"><strong>Relacionamento criado:</strong> ${esc(l.de)}.${esc(l.coluna)} → ${esc(l.para)}.${esc(l.colunaPara)}. Cada linha de ${esc(l.de)} aponta para uma linha de ${esc(l.para)}, e uma linha de ${esc(l.para)} pode ser apontada por várias de ${esc(l.de)} (cardinalidade N:1). <button type="button" class="botao-claro botao-mini" data-acao="ver-diagrama">Ver no diagrama</button></p>`).join(''));
+        renderDiagrama();
+      }
+    }
+    ligacoesConhecidas = chaves;
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-acao="ver-diagrama"]');
+    if (!b) return;
+    mostrarAba('tabelas');
+    const d = $('diagrama'); if (d) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  function renderDiagrama() {
+    const alvo = $('diagrama'); if (!alvo) return;
+    const { tabelas, ligacoes } = jogo.relacionamentos();
+    if (!tabelas.length) {
+      alvo.innerHTML = '<p class="nota">Quando você criar tabelas, elas aparecem aqui. Cada FOREIGN KEY vira uma ligação entre duas tabelas, como no Diagrama Entidade-Relacionamento.</p>';
+      return;
+    }
+    // Profundidade: tabelas referenciadas ficam em cima; as que dependem delas, embaixo.
+    const prof = {}; const visit = (t, pilha = new Set()) => {
+      if (prof[t] !== undefined) return prof[t];
+      if (pilha.has(t)) return 0; pilha.add(t);
+      const refs = ligacoes.filter(l => l.de === t && l.para !== t).map(l => visit(l.para, pilha) + 1);
+      return (prof[t] = refs.length ? Math.max(...refs) : 0);
+    };
+    tabelas.forEach(t => visit(t.nome));
+    const W = 200, LH = 17, TOPO = 24, GAPX = 26, GAPY = 34, MARG = 54;
+    const niveis = [...new Set(Object.values(prof))].sort((a, b) => a - b);
+    const pos = {}; let y = 8, largura = 0;
+    for (const n of niveis) {
+      const doNivel = tabelas.filter(t => prof[t.nome] === n);
+      let x = MARG, alt = 0;
+      for (const t of doNivel) {
+        const h = TOPO + LH * t.colunas.length + 6;
+        pos[t.nome] = { x, y, h, t };
+        x += W + GAPX; alt = Math.max(alt, h);
+      }
+      largura = Math.max(largura, x - GAPX + 8); y += alt + GAPY;
+    }
+    const altura = y - GAPY + 10;
+    const linhaY = (nome, col) => { const p = pos[nome]; const i = Math.max(0, p.t.colunas.findIndex(c => c.nome.toLowerCase() === String(col).toLowerCase())); return p.y + TOPO + LH * i + LH / 2 + 1; };
+    let svg = `<svg viewBox="0 0 ${largura} ${altura}" width="100%" role="img" aria-labelledby="diagTit diagDesc" class="svg-diagrama" style="max-width:${largura}px">
+      <title id="diagTit">Diagrama das suas tabelas</title>
+      <desc id="diagDesc">${esc(tabelas.map(t => t.nome).join(', '))}. ${ligacoes.length ? esc(ligacoes.map(l => `${l.de}.${l.coluna} referencia ${l.para}.${l.colunaPara}`).join('; ')) : 'Ainda sem chaves estrangeiras.'}</desc>
+      <defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="seta"/></marker></defs>`;
+    ligacoes.forEach((l, k) => {
+      const a = pos[l.de], b = pos[l.para]; if (!a || !b) return;
+      const y0 = linhaY(l.de, l.coluna), y1 = linhaY(l.para, l.colunaPara);
+      const x0 = a.x, x1 = b.x, off = 26 + (k % 3) * 9;
+      const nova = ligacoesNovas.has(chaveLig(l)) ? ' nova' : '';
+      svg += `<path class="lig${nova}" pathLength="100" d="M${x0},${y0} C${x0 - off},${y0} ${x1 - off},${y1} ${x1 - 1},${y1}" marker-end="url(#seta)"/>
+        <text class="card" x="${x0 - 4}" y="${y0 - 5}" text-anchor="end">N</text><text class="card" x="${x1 - 10}" y="${y1 - 5}" text-anchor="end">1</text>`;
+    });
+    for (const p of Object.values(pos)) {
+      const mundo = p.t.dono === 'mundo';
+      svg += `<g class="caixa${mundo ? ' mundo' : ''}"><rect x="${p.x}" y="${p.y}" width="${W}" height="${p.h}" rx="5"/>
+        <rect class="cab" x="${p.x}" y="${p.y}" width="${W}" height="${TOPO - 4}" rx="5"/><rect class="cab" x="${p.x}" y="${p.y + 10}" width="${W}" height="${TOPO - 14}"/>
+        <text class="nome-t" x="${p.x + 8}" y="${p.y + 15}">${esc(p.t.nome)}${mundo ? ' (mundo)' : ''}</text>`;
+      p.t.colunas.forEach((c, i) => {
+        const yy = p.y + TOPO + LH * i + LH / 2 + 5;
+        const chave = c.pk ? 'PK' : c.fk ? 'FK' : '';
+        svg += `<text class="chave${c.pk ? ' pk' : ''}" x="${p.x + 8}" y="${yy}">${chave}</text><text class="col${c.pk ? ' pk' : ''}" x="${p.x + 30}" y="${yy}">${esc(c.nome)}${c.notnull && !c.pk ? '*' : ''}</text><text class="tipo-d" x="${p.x + W - 6}" y="${yy}" text-anchor="end">${esc(String(c.tipo).toLowerCase().slice(0, 12))}</text>`;
+      });
+      svg += '</g>';
+    }
+    svg += '</svg>';
+    alvo.innerHTML = svg + `<p class="legenda-diag"><strong>PK</strong> chave primária. <strong>FK</strong> chave estrangeira. <strong>*</strong> NOT NULL. A seta sai da chave estrangeira e aponta para a coluna que ela referencia; N e 1 indicam a cardinalidade. Tabelas marcadas como (mundo) já existiam no jogo.</p>`;
+  }
+
   // ---------- esquema ----------
   function renderTabelas() {
+    renderDiagrama();
     const objs = jogo.esquema();
     const grupo = (titulo, lista) => !lista.length ? '' : `<div class="grupo-tabelas"><h3>${titulo}</h3>${lista.map(o => `
       <details><summary><button type="button" class="nome" data-ins="${esc(o.nome)}">${esc(o.nome)}</button><span class="tipo">${o.tipo}</span>${o.restrita ? ' <span class="restrita">acesso restrito</span>' : ''}</summary>
@@ -820,7 +947,7 @@
   $('btnDesfazer').addEventListener('click', () => {
     const erro = jogo.desfazer();
     if (erro) mensagemSistema([erro], 'aviso');
-    else { mensagemSistema(['Desfeito: o banco voltou ao estado anterior ao último comando que alterou dados.'], 'info'); concluidas = new Set(); verificarMissoes(false); conquistar('desfazer'); salvarDiario(); salvar(); atualizarTudo(); }
+    else { mensagemSistema(['Desfeito: o banco voltou ao estado anterior ao último comando que alterou dados.'], 'info'); concluidas = new Set(); verificarMissoes(false); sincronizarLigacoes(); conquistar('desfazer'); salvarDiario(); salvar(); atualizarTudo(); }
   });
   $('btnBaixar').addEventListener('click', () => {
     if (jogo.txAberta) { mensagemSistema(['Há uma transação aberta. Termine com COMMIT ou ROLLBACK antes de baixar o banco.'], 'aviso'); return; }
@@ -834,7 +961,7 @@
     if ($('dlgRecomecar').returnValue !== 'apagar') return;
     pararRelogio();
     try { localStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ }
-    jogo = new LIGA.Jogo(SQL); concluidas = new Set(); anim.ultima = null;
+    jogo = new LIGA.Jogo(SQL); concluidas = new Set(); anim.ultima = null; sincronizarLigacoes();
     diario = diarioNovo(diario); salvarDiario();
     saida().innerHTML = ''; boasVindas(); $('narracao').innerHTML = '';
     atualizarTudo(); mostrarAba('clube');
@@ -855,6 +982,7 @@
     try { jogo = new LIGA.Jogo(SQL, salvo || undefined); } catch (e) { jogo = new LIGA.Jogo(SQL); }
     carregarDiario();
     verificarMissoes(false);
+    sincronizarLigacoes();
     boasVindas();
     if (salvo) mensagemSistema(['Progresso anterior carregado deste navegador.'], 'info');
     atualizarTudo();
