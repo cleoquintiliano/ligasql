@@ -4,7 +4,11 @@ Referências usadas no jogo (guia de comandos) e nesta documentação, em ABNT.
 
 ANDERSON, L. W.; KRATHWOHL, D. R. (ed.). **A taxonomy for learning, teaching, and assessing**: a revision of Bloom's taxonomy of educational objectives. New York: Longman, 2001.
 
-BRASIL. Conselho Nacional de Educação. Câmara de Educação Básica. Resolução nº 1, de 4 de outubro de 2022. Normas sobre Computação na Educação Básica: complemento à BNCC. **Diário Oficial da União**, Brasília, DF, 6 out. 2022. Seção 1, p. 33.
+BRACKMANN, Christian Puhlmann. **BNCC Computação**: busca de habilidades. Adaptado de Computação: complemento à BNCC. [S. l.]: Instituto Federal Farroupilha, [20--]. Disponível em: https://www.computacional.com.br/bncc/. Acesso em: 10 dez. 2026.
+
+BRASIL. Conselho Nacional de Educação. Câmara de Educação Básica. Parecer CNE/CEB nº 2, de 17 de fevereiro de 2022. Normas sobre Computação na Educação Básica: complemento à BNCC. Brasília, DF: MEC, 2022a. Homologado por despacho do Ministro de Estado da Educação publicado no **Diário Oficial da União** em 3 out. 2022.
+
+BRASIL. Conselho Nacional de Educação. Câmara de Educação Básica. Resolução nº 1, de 4 de outubro de 2022. Normas sobre Computação na Educação Básica: complemento à BNCC. **Diário Oficial da União**, Brasília, DF, 6 out. 2022b. Seção 1, p. 33.
 
 BRASIL. Conselho Nacional de Educação. Câmara de Educação Básica. Resolução nº 2, de 15 de dezembro de 2020. Aprova a quarta edição do Catálogo Nacional de Cursos Técnicos. Brasília, DF: MEC, 2020.
 

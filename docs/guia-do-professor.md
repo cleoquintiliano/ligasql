@@ -15,6 +15,10 @@ Ao final do percurso, espera-se que o estudante seja capaz de:
 
 O nível de profundidade, descrito com a taxonomia revisada de Bloom (ANDERSON; KRATHWOHL, 2001), vai de lembrar e compreender (identificar a categoria e o efeito de um comando) até aplicar e analisar (escrever o comando para uma situação nova e interpretar o resultado de uma consulta).
 
+### Habilidades da BNCC da Computação
+
+O percurso trabalha como alvo principal as habilidades (EM13CO12), sobre gestão e análise de informações a partir de dados; (EM13CO02), sobre refinamentos da especificação à implementação, presente na modelagem e na criação das tabelas; e (EM13CO26), sobre direito digital, presente no tratamento do dado sensível e no controle de acesso. Como secundárias, trabalha (EM13CO08), (EM13CO09), (EM13CO13) e (EM13CO01), e contribui de forma indireta ou parcial para (EM13CO11), (EM13CO06), (EM13CO15) e (EM13CO21). A relação completa, com o texto de cada habilidade, o local do jogo em que é trabalhada, atividades sugeridas e as habilidades dos anos finais do Ensino Fundamental, está no [Mapa curricular](mapa-curricular.html).
+
 ## Pré-requisitos
 
 O módulo 0 do jogo faz um diagnóstico rápido, sem nota, de quatro pré-requisitos:
