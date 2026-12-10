@@ -1,10 +1,15 @@
-# Liga SQL: gestão de clubes com SQL (v0.7.0)
+# Liga SQL: gestão de clubes com SQL (v0.7.1)
 
 Autor: Cléo Quintiliano F. de Brito
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
 Esta versão roda inteira no navegador e pode ser publicada no GitHub Pages. Público-alvo: estudantes dos cursos técnicos em Desenvolvimento de Sistemas e em Informática para Internet.
+
+## Novidades da versão 0.7.1
+
+* Fonte Ubuntu (texto e títulos) e Ubuntu Mono (terminal e código) em todo o jogo e no guia para imprimir, alinhando o jogo à identidade visual do site do projeto. Os arquivos das fontes ficam no próprio jogo; nada é carregado de servidores externos.
+* Tamanhos de títulos e do placar ajustados para a nova fonte, que é mais larga que a anterior.
 
 ## Novidades da versão 0.7.0
 
@@ -151,11 +156,11 @@ js/missoes.js       missões, organizadas por categoria
 js/coordenador.js   coordenador técnico (análises e recomendações em SQL)
 js/ui.js            interface (terminal, painel, partida, mapa)
 js/vendor/          sql.js e contornos dos continentes
-fonts/              fontes Barlow, Barlow Condensed e JetBrains Mono
+fonts/              fontes Ubuntu e Ubuntu Mono (Ubuntu Font Licence 1.0)
 ```
 
 ## Créditos e licenças
 
 - [sql.js](https://github.com/sql-js/sql.js): SQLite compilado para WebAssembly, licença MIT.
 - Contornos dos continentes: [Natural Earth](https://www.naturalearthdata.com/) (domínio público), via [world-atlas](https://github.com/topojson/world-atlas) (ISC).
-- Fontes Barlow, Barlow Condensed e JetBrains Mono: SIL Open Font License.
+- Fontes Ubuntu e Ubuntu Mono: Ubuntu Font Licence 1.0 (arquivo fonts/LICENSE-UFL.txt).

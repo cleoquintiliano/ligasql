@@ -3,23 +3,187 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Início | Liga SQL</title>
-  <meta name="description" content="Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL.">
+  <title>Liga SQL: aprenda SQL dirigindo um clube de futebol</title>
+  <meta name="description" content="Jogo educacional gratuito para o ensino de Banco de Dados e SQL. Você dirige um clube de futebol e toda decisão é um comando SQL. Para cursos técnicos e para qualquer pessoa que queira aprender SQL.">
   <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <meta property="og:title" content="Liga SQL: aprenda SQL dirigindo um clube de futebol">
+  <meta property="og:description" content="Jogo educacional gratuito para o ensino de Banco de Dados e SQL, no navegador e sem cadastro.">
+  <meta property="og:type" content="website">
   <link rel="stylesheet" href="assets/site.css">
   <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-  <header class="topo"><div class="conteiner"><a class="marca" href="">Liga SQL <small>ensino de Banco de Dados</small></a><nav aria-label="Principal"><a href="jogar/">Jogar</a><a href="docs/guia-do-professor.html">Professores</a><a href="docs/">Documentação</a><a href="#versoes">Versões</a><a href="https://github.com/cleoquintiliano/ligasql">GitHub</a></nav></div></header>
-  <main id="conteudo"><section class="abertura"><div class="conteiner" style="grid-template-columns:1fr"><div>
-      <h1>Liga SQL</h1><p class="lide">Jogo educacional para o ensino de Banco de Dados e SQL: você dirige um clube de futebol e toda decisão é um comando SQL.</p>
-      <div class="acoes"><a class="botao primario" href="jogar/">Jogar a versão v0.7.0</a></div></div></div></section>
-      <section class="faixa" id="versoes"><div class="conteiner"><h2>Versões</h2><div class="rolar"><table class="tabela"><thead><tr><th>Versão</th><th>Data</th><th>Destaque</th><th>Links</th></tr></thead><tbody><tr class="atual"><td class="v">v0.7.0<span class=selo>atual</span></td><td>09/12/2026</td><td>Painel em quatro seções e diagrama do banco inteiro</td><td class="links"><a href="jogar/">Jogar</a><a href="docs/versoes/v0.7.0.html">Notas</a></td></tr><tr><td class="v">v0.5.1</td><td>09/12/2026</td><td>Coordenador técnico, extrato completo e partida animada</td><td class="links"><a href="versoes/v0.5.1/">Jogar</a><a href="docs/versoes/v0.5.1.html">Notas</a></td></tr><tr><td class="v">v0.5.0</td><td>09/12/2026</td><td>O que falta na missão, diagrama e efeitos colaterais</td><td class="links"><a href="versoes/v0.5.0/">Jogar</a><a href="docs/versoes/v0.5.0.html">Notas</a></td></tr><tr><td class="v">v0.4.1</td><td>09/12/2026</td><td>Missões consultáveis, larguras ajustáveis e autoria</td><td class="links"><a href="versoes/v0.4.1/">Jogar</a><a href="docs/versoes/v0.4.1.html">Notas</a></td></tr><tr><td class="v">v0.4.0</td><td>09/12/2026</td><td>Cinco categorias de comandos SQL</td><td class="links"><a href="versoes/v0.4.0/">Jogar</a><a href="docs/versoes/v0.4.0.html">Notas</a></td></tr><tr><td class="v">v0.3.0</td><td>19/11/2026</td><td>Missões só com DDL e DML, sem procedimentos</td><td class="links"><a href="versoes/v0.3.0/">Jogar</a><a href="docs/versoes/v0.3.0.html">Notas</a></td></tr><tr><td class="v">v0.2.0</td><td>19/11/2026</td><td>Missões em capítulos, previsões, dicas e diário</td><td class="links"><a href="versoes/v0.2.0/">Jogar</a><a href="docs/versoes/v0.2.0.html">Notas</a></td></tr><tr><td class="v">v0.1.0</td><td>12/11/2026</td><td>Primeira versão jogável no navegador</td><td class="links"><a href="versoes/v0.1.0/">Jogar</a><a href="docs/versoes/v0.1.0.html">Notas</a></td></tr></tbody></table></div></div></section></main>
+  <header class="topo"><div class="conteiner">
+    <a class="marca" href="./">Liga SQL <small>ensino de Banco de Dados</small></a>
+    <nav aria-label="Principal">
+      <a href="jogar/">Jogar</a>
+      <a href="#professores">Professores</a>
+      <a href="docs/">Documentação</a>
+      <a href="#versoes">Versões</a>
+      <a href="#citar">Como citar</a>
+      <a href="https://github.com/cleoquintiliano/ligasql">GitHub</a>
+    </nav>
+  </div></header>
+
+  <main id="conteudo">
+    <section class="abertura">
+      <div class="conteiner">
+        <div>
+          <h1>Aprenda SQL dirigindo um clube de futebol.</h1>
+          <p class="lide">Na Liga SQL, toda decisão é um comando. Você funda o clube criando tabelas, contrata inserindo linhas, analisa partidas com consultas, protege dados de saúde com permissões e garante decisões inteiras com transações.</p>
+          <div class="acoes">
+            <a class="botao primario" href="jogar/">Jogar a versão 0.7.1</a>
+            <a class="botao contorno" href="docs/guia-do-professor.html">Guia do professor</a>
+          </div>
+          <p class="garantias">Gratuito, no navegador, sem instalação e sem cadastro. Nenhum dado é coletado.</p>
+        </div>
+        <div class="terminal-demo" aria-label="Exemplo do terminal do jogo">
+          <div class="barra"><i></i><i></i><i></i><span>Terminal SQL</span></div>
+          <div class="corpo">
+            <div class="cmd"><span class="tag ddl">DDL</span>CREATE TABLE estadio (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  capacidade INT CHECK (capacidade &lt;= 15000),
+  clube_id INT NOT NULL,
+  FOREIGN KEY (clube_id) REFERENCES clube(id));</div>
+            <p class="ok">Tabela criada. Relacionamento criado: estadio.clube_id → clube.id</p>
+            <div class="cmd"><span class="tag dml">DML</span>INSERT INTO v_contratacoes (jogador_id) VALUES (87);</div>
+            <p class="ok">Contratação concluída. Saldo: C$ 41,2 mi</p>
+            <div class="cmd"><span class="tag dql">DQL</span>SELECT nome, geral FROM v_meu_elenco
+WHERE posicao = 'ATA' ORDER BY geral DESC;</div>
+            <p class="aviso">3 linhas</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faixa">
+      <div class="conteiner">
+        <h2>Cada decisão do clube é um comando SQL</h2>
+        <p class="intro">Não há botão para contratar ou escalar. O estado do jogo é um banco de dados de verdade (SQLite no navegador), e aprender SQL é a única forma de jogar. Os erros do banco viram explicações das regras.</p>
+        <div class="decisoes">
+          <div class="decisao"><h3>Fundar o clube</h3><p>A federação só registra o clube se o banco cumprir o estatuto: chave primária, chave estrangeira, NOT NULL e CHECK.</p><pre>CREATE TABLE clube (...);</pre></div>
+          <div class="decisao"><h3>Montar o elenco</h3><p>Contratar, escalar e dispensar acontecem por visões, com transações que garantem tudo ou nada.</p><pre>UPDATE v_minha_escalacao
+SET jogador_id = 87
+WHERE jogador_id = 12;</pre></div>
+          <div class="decisao"><h3>Ler o jogo</h3><p>Depois de cada rodada, os lances viram dados para consultar com agregação, agrupamento e junções.</p><pre>SELECT tipo, COUNT(*)
+FROM eventos_partida
+GROUP BY tipo;</pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faixa escura">
+      <div class="conteiner">
+        <h2>Um caminho pelas cinco categorias do SQL</h2>
+        <p class="intro">Depois de um diagnóstico rápido dos pré-requisitos, as 28 missões seguem as cinco categorias de comandos, nesta ordem. A categoria de cada comando aparece no terminal o tempo todo.</p>
+        <ol class="caminho">
+          <li><span class="sigla tag ddl">DDL</span><strong>Definição de Dados</strong><span class="q">Como os dados serão guardados?</span><span class="ex">CREATE, ALTER, DROP</span></li>
+          <li><span class="sigla tag dml">DML</span><strong>Manipulação de Dados</strong><span class="q">Que dados guardar, alterar ou remover?</span><span class="ex">INSERT, UPDATE, DELETE</span></li>
+          <li><span class="sigla tag dql">DQL</span><strong>Consulta de Dados</strong><span class="q">O que os dados dizem?</span><span class="ex">SELECT, GROUP BY, JOIN</span></li>
+          <li><span class="sigla tag dcl">DCL</span><strong>Controle de Dados</strong><span class="q">Quem pode acessar o quê?</span><span class="ex">GRANT, REVOKE</span></li>
+          <li><span class="sigla tag tcl">TCL</span><strong>Controle de Transações</strong><span class="q">Como garantir tudo ou nada?</span><span class="ex">COMMIT, ROLLBACK</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="faixa">
+      <div class="conteiner">
+        <h2>Para quem é</h2>
+        <div class="publicos">
+          <div><h3>Estudantes de cursos técnicos</h3><p>Pensado para Desenvolvimento de Sistemas e Informática para Internet, na aprendizagem inicial de SQL, com sintaxe do MySQL.</p></div>
+          <div><h3>Professores de Banco de Dados</h3><p>Sequência de 5 ou 3 aulas, diagnóstico de pré-requisitos, dicas em níveis, reflexões e um relatório por estudante.</p></div>
+          <div><h3>Quem quer aprender SQL</h3><p>Graduação, cursos livres ou estudo por conta própria: o jogo explica cada conceito e cada erro, sem exigir professor.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faixa alt" id="professores">
+      <div class="conteiner duas">
+        <div>
+          <h2>Para professores</h2>
+          <p class="intro" style="margin-bottom:20px">O jogo apoia a aula sem substituir o professor. Cada missão tem situação, conceito, desafio, previsão e dicas que só aparecem quando o estudante pede.</p>
+          <ul class="lista">
+            <li>Diagnóstico de pré-requisitos (modelagem, modelo relacional, lógica) sem nota.</li>
+            <li>Lista "O que a missão pede", conferida no banco a cada comando.</li>
+            <li>Conquistas ligadas a conceitos, sem ranking entre estudantes.</li>
+            <li>Relatório em texto com missões, tempos, dicas, previsões, erros, reflexões e comandos.</li>
+            <li>Guia de comandos com versão para imprimir e diagrama do banco no estilo do MySQL Workbench.</li>
+          </ul>
+        </div>
+        <div class="cartao">
+          <h3>Comece por aqui</h3>
+          <p><a href="docs/guia-do-professor.html">Guia do professor</a>: objetivos, pré-requisitos, plano de aulas e avaliação.</p>
+          <p><a href="docs/mapa-curricular.html">Mapa curricular</a>: relação com o Catálogo Nacional de Cursos Técnicos e com a Computação na BNCC.</p>
+          <p><a href="jogar/guia.html">Guia de comandos para imprimir</a></p>
+          <p style="margin-bottom:0"><a href="docs/privacidade.html">Privacidade</a>: nada é coletado; identificação só por apelido.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="faixa" id="documentacao">
+      <div class="conteiner">
+        <h2>Documentação</h2>
+        <p class="intro">A documentação completa vale para a versão atual. As versões anteriores têm notas próprias no histórico.</p>
+        <div class="docs">
+          <a href="docs/como-jogar.html"><strong>Como jogar</strong><span>A tela, as missões, os comandos úteis e o que fazer quando algo dá errado.</span></a>
+          <a href="docs/guia-do-professor.html"><strong>Guia do professor</strong><span>Objetivos, aulas, recursos de apoio e avaliação.</span></a>
+          <a href="docs/design-do-jogo.html"><strong>Design do jogo</strong><span>Ciclo de jogo e a função pedagógica de cada elemento.</span></a>
+          <a href="docs/mapa-curricular.html"><strong>Mapa curricular</strong><span>CNCT, Computação na BNCC, LGPD e ECA Digital.</span></a>
+          <a href="docs/modelo-de-dados.html"><strong>Modelo de dados</strong><span>Tabelas, visões, colunas e relacionamentos.</span></a>
+          <a href="docs/arquitetura.html"><strong>Arquitetura técnica</strong><span>sql.js, tradução do MySQL, permissões e limitações.</span></a>
+          <a href="docs/pesquisa-e-avaliacao.html"><strong>Pesquisa e avaliação</strong><span>Desenho sugerido, ética e ameaças à validade.</span></a>
+          <a href="docs/privacidade.html"><strong>Privacidade</strong><span>O que fica no navegador e por que nada é coletado.</span></a>
+          <a href="docs/acessibilidade.html"><strong>Acessibilidade</strong><span>O que está atendido e as limitações conhecidas.</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="faixa alt" id="versoes">
+      <div class="conteiner">
+        <h2>Histórico de versões</h2>
+        <p class="intro">O botão Jogar abre sempre a versão atual. As versões anteriores continuam jogáveis, cada uma com o progresso salvo separadamente, e o código de cada uma fica marcado no GitHub.</p>
+        <div class="rolar"><table class="tabela">
+          <thead><tr><th scope="col">Versão</th><th scope="col">Data</th><th scope="col">Destaque</th><th scope="col">Links</th></tr></thead>
+          <tbody><tr class="atual"><td class="v">v0.7.1<span class=selo>atual</span></td><td>10/12/2026</td><td><strong>Fonte Ubuntu e publicação no GitHub Pages.</strong> O jogo adota a fonte Ubuntu, alinhado à identidade visual do site do projeto, publicado com landing page, histórico de versões e documentação completa.</td><td class="links"><a href="jogar/">Jogar</a><a href="docs/versoes/v0.7.1.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.7.1">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.7.1.zip">.zip</a></td></tr><tr><td class="v">v0.7.0</td><td>09/12/2026</td><td><strong>Painel em quatro seções e diagrama do banco inteiro.</strong> O painel é reorganizado em Clube, Partida, Banco de dados e Progresso, e o diagrama passa a mostrar todo o banco em camadas, acompanhando o jogo. Não houve versão 0.6.</td><td class="links"><a href="versoes/v0.7.0/">Jogar</a><a href="docs/versoes/v0.7.0.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.7.0">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.7.0.zip">.zip</a></td></tr><tr><td class="v">v0.5.1</td><td>09/12/2026</td><td><strong>Coordenador técnico, extrato completo e partida animada.</strong> Chega o Coordenador técnico, o diagrama ganha o estilo do MySQL Workbench, o terminal fica ajustável e a partida ganha movimentação individual.</td><td class="links"><a href="versoes/v0.5.1/">Jogar</a><a href="docs/versoes/v0.5.1.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.5.1">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.5.1.zip">.zip</a></td></tr><tr><td class="v">v0.5.0</td><td>09/12/2026</td><td><strong>O que falta na missão, diagrama e efeitos colaterais.</strong> Cada missão mostra o que pede e o terminal avisa o que falta; primeiro diagrama das tabelas; avisos de efeitos colaterais em comandos de estrutura.</td><td class="links"><a href="versoes/v0.5.0/">Jogar</a><a href="docs/versoes/v0.5.0.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.5.0">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.5.0.zip">.zip</a></td></tr><tr><td class="v">v0.4.1</td><td>09/12/2026</td><td><strong>Missões consultáveis, larguras ajustáveis e autoria.</strong> Missões concluídas podem ser revistas, as três áreas da tela têm largura ajustável e a autoria aparece no jogo.</td><td class="links"><a href="versoes/v0.4.1/">Jogar</a><a href="docs/versoes/v0.4.1.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.4.1">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.4.1.zip">.zip</a></td></tr><tr><td class="v">v0.4.0</td><td>09/12/2026</td><td><strong>Cinco categorias de comandos SQL.</strong> O percurso passa a seguir as cinco categorias (DDL, DML, DQL, DCL, TCL), com diagnóstico de pré-requisitos, DCL e TCL reais no jogo e guia de comandos.</td><td class="links"><a href="versoes/v0.4.0/">Jogar</a><a href="docs/versoes/v0.4.0.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.4.0">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.4.0.zip">.zip</a></td></tr><tr><td class="v">v0.3.0</td><td>19/11/2026</td><td><strong>Missões só com DDL e DML, sem procedimentos.</strong> Todas as missões passam a usar apenas comandos SQL padrão: registro automático do clube, contratação e dispensa por visões e rodada jogada por botão.</td><td class="links"><a href="versoes/v0.3.0/">Jogar</a><a href="docs/versoes/v0.3.0.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.3.0">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.3.0.zip">.zip</a></td></tr><tr><td class="v">v0.2.0</td><td>19/11/2026</td><td><strong>Missões em capítulos, previsões, dicas e diário.</strong> O jogo passa a seguir uma sequência didática de três aulas, com previsão antes de executar, dicas em três níveis, reflexões, conquistas e relatório para o professor.</td><td class="links"><a href="versoes/v0.2.0/">Jogar</a><a href="docs/versoes/v0.2.0.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.2.0">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.2.0.zip">.zip</a></td></tr><tr><td class="v">v0.1.0</td><td>12/11/2026</td><td><strong>Primeira versão jogável no navegador.</strong> Gestão de clube por SQL no navegador, com 15 missões, registro do clube pelo CREATE, permissões que impedem trapaça, LGPD na prática e partidas simuladas.</td><td class="links"><a href="versoes/v0.1.0/">Jogar</a><a href="docs/versoes/v0.1.0.html">Notas</a><a href="https://github.com/cleoquintiliano/ligasql/tree/v0.1.0">Código</a><a href="https://github.com/cleoquintiliano/ligasql/archive/refs/tags/v0.1.0.zip">.zip</a></td></tr></tbody>
+        </table></div>
+        <p style="margin-top:14px;font-size:15px;color:var(--tinta-2)">Não existe versão 0.6: a numeração saltou de 0.5.1 para 0.7.0 por decisão do autor. Todas as alterações estão no <a href="https://github.com/cleoquintiliano/ligasql/blob/main/CHANGELOG.md">CHANGELOG</a>.</p>
+      </div>
+    </section>
+
+    <section class="faixa escura" id="citar">
+      <div class="conteiner duas">
+        <div>
+          <h2>Pesquisa e citação</h2>
+          <p class="intro" style="margin-bottom:20px">A Liga SQL é um produto educacional desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), na Universidade Estadual do Norte do Paraná (UENP). Se você usar o jogo em aula, pesquisa ou material didático, cite-o.</p>
+          <p><a href="docs/pesquisa-e-avaliacao.html">Pesquisa e avaliação</a> e <a href="docs/como-citar.html">outras formas de citar</a> (BibTeX e CITATION.cff).</p>
+        </div>
+        <div>
+          <p class="citacao" id="refABNT">BRITO, Cléo Quintiliano Fernandes de. <strong>Liga SQL</strong>: jogo educacional para o ensino de Banco de Dados e SQL. Versão 0.7.1. Londrina, 2026. Produto educacional. Disponível em: https://cleoquintiliano.github.io/ligasql/. Acesso em: dia mês ano.</p>
+          <button type="button" class="botao primario copiar" id="btnCopiarRef">Copiar referência</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
   <footer class="rodape"><div class="conteiner">
-    <div><p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
-    <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p></div>
-    <div><p><a href="docs/privacidade.html">Privacidade</a></p><p><a href="docs/acessibilidade.html">Acessibilidade</a></p><p><a href="docs/como-citar.html">Como citar</a></p><p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p></div>
+    <div>
+      <p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
+      <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>: uso e adaptação permitidos para fins não comerciais, com citação do autor e adaptações sob a mesma licença. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p>
+    </div>
+    <div>
+      <p><a href="docs/privacidade.html">Privacidade</a></p>
+      <p><a href="docs/acessibilidade.html">Acessibilidade</a></p>
+      <p><a href="https://github.com/cleoquintiliano/ligasql/issues">Relatar um problema</a></p>
+      <p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p>
+    </div>
   </div></footer>
+  <script>
+    document.getElementById('btnCopiarRef').addEventListener('click', async function () {
+      const texto = document.getElementById('refABNT').innerText;
+      try { await navigator.clipboard.writeText(texto); this.textContent = 'Referência copiada'; }
+      catch (e) { this.textContent = 'Selecione e copie o texto ao lado'; }
+    });
+  </script>
 </body>
 </html>

@@ -71,7 +71,7 @@
 
   // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
   const CHAVE_DIARIO = 'liga-sql-diario-v4';
-  const VERSAO = '0.7.0';
+  const VERSAO = '0.7.1';
   const NOME_CAT = { UTIL: 'utilitário', CALL: 'procedimento' };
   const SIGNIFICADO_ERRO = {
     1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
@@ -656,11 +656,11 @@
       return (prof[t] = refs.length ? Math.max(...refs) : 0);
     };
     dados.tabelas.forEach(t => visit(t.nome));
-    const FONTE = '12px Barlow, system-ui, sans-serif', FONTE_B = '600 12.5px Barlow, system-ui, sans-serif';
+    const FONTE = '12px Ubuntu, system-ui, sans-serif', FONTE_B = '500 12.5px Ubuntu, system-ui, sans-serif';
     const LH = 18, CAB = 26, IDX = 20;
     const caixas = {};
     for (const t of dados.tabelas) {
-      const w = Math.max(t.camada === 'restrita' ? 250 : 170, larguraTexto(t.nome, FONTE_B) + larguraTexto(fmtLinhas(t.linhas), '11px Barlow') + 64,
+      const w = Math.max(t.camada === 'restrita' ? 250 : 170, larguraTexto(t.nome, FONTE_B) + larguraTexto(fmtLinhas(t.linhas), '11px Ubuntu') + 64,
         ...t.colunas.map(c => larguraTexto(`${c.nome} ${tipoWB(c.tipo, t.camada)}`, FONTE) + 44));
       const corpo = t.camada === 'restrita' ? 2 * LH : LH * t.colunas.length;
       caixas[t.nome] = { t, w: Math.ceil(w), h: CAB + corpo + 6 + IDX };
@@ -885,7 +885,7 @@
       ctx.fillStyle = '#4a5a4f'; ctx.beginPath(); ctx.arc(x, y, 2.2 * escala, 0, Math.PI * 2); ctx.fill();
       pontos.push({ x, y, texto: `${c.nome}, ${c.pais} (id ${c.id})` });
     }
-    ctx.font = `700 ${Math.round(12 * escala)}px "Barlow Condensed", sans-serif`; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(11 * escala)}px "Ubuntu", sans-serif`; ctx.textBaseline = 'middle';
     for (const c of r.clubesMapa) {
       const x = X(c.longitude), y = Y(c.latitude);
       if (c.controle === 'aluno') { ctx.strokeStyle = '#f5c518'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 10 * escala, 0, Math.PI * 2); ctx.stroke(); }

@@ -2,9 +2,9 @@
 
 **Jogo educacional para o ensino de Banco de Dados e SQL.** Você dirige um clube de futebol e toda decisão é um comando SQL: funda o clube criando tabelas, contrata inserindo linhas, analisa partidas com consultas, protege dados de saúde com permissões e garante decisões inteiras com transações.
 
-- **Jogar a versão atual (v0.7.0):** https://cleoquintiliano.github.io/ligasql/jogar/
+- **Jogar a versão atual (v0.7.1):** https://cleoquintiliano.github.io/ligasql/jogar/
 - **Site do projeto:** https://cleoquintiliano.github.io/ligasql/
-- **Notas desta versão:** https://cleoquintiliano.github.io/ligasql/docs/versoes/v0.7.0.html
+- **Documentação:** https://cleoquintiliano.github.io/ligasql/docs/
 
 Gratuito, no navegador, sem instalação e sem cadastro. Nenhum dado é coletado: o progresso fica no navegador de quem joga.
 
@@ -14,13 +14,39 @@ Gratuito, no navegador, sem instalação e sem cadastro. Nenhum dado é coletado
 - Professores de Banco de Dados, que encontram guia do professor, sequência de aulas e relatório do estudante.
 - Qualquer pessoa que queira aprender SQL.
 
+## O caminho de aprendizagem
+
+| Módulo | Categoria | Pergunta |
+|---|---|---|
+| 0 | Pré-requisitos | O que preciso saber antes? |
+| 1 | DDL, Linguagem de Definição de Dados | Como os dados serão guardados? |
+| 2 | DML, Linguagem de Manipulação de Dados | Que dados guardar, alterar ou remover? |
+| 3 | DQL, Linguagem de Consulta de Dados | O que os dados dizem? |
+| 4 | DCL, Linguagem de Controle de Dados | Quem pode acessar o quê? |
+| 5 | TCL, Linguagem de Controle de Transações | Como garantir tudo ou nada? |
+
+## Documentação
+
+| Documento | Para quem |
+|---|---|
+| [Como jogar](docs/como-jogar.md) | estudantes e público geral |
+| [Guia do professor](docs/guia-do-professor.md) | docentes |
+| [Mapa curricular](docs/mapa-curricular.md) | coordenação e pesquisa |
+| [Documento de design do jogo](docs/design-do-jogo.md) | pesquisadores e desenvolvedores |
+| [Modelo de dados](docs/modelo-de-dados.md) | todos |
+| [Arquitetura técnica](docs/arquitetura.md) | desenvolvedores |
+| [Privacidade](docs/privacidade.md) e [Acessibilidade](docs/acessibilidade.md) | escolas e famílias |
+| [Pesquisa e avaliação](docs/pesquisa-e-avaliacao.md) | pesquisadores |
+| [Como citar](docs/como-citar.md) e [Referências](docs/referencias.md) | pesquisadores |
+
 ## Versões
 
 O endereço `jogar/` tem sempre a versão atual. As versões anteriores continuam jogáveis em `versoes/`. O que mudou em cada uma está no [CHANGELOG](CHANGELOG.md).
 
 | Versão | Data | Destaque | Links |
 |---|---|---|---|
-| v0.7.0 (atual) | 09/12/2026 | Painel em quatro seções e diagrama do banco inteiro | [jogar](https://cleoquintiliano.github.io/ligasql/jogar/), [notas](https://cleoquintiliano.github.io/ligasql/docs/versoes/v0.7.0.html) |
+| v0.7.1 (atual) | 10/12/2026 | Fonte Ubuntu e publicação no GitHub Pages | [jogar](https://cleoquintiliano.github.io/ligasql/jogar/), [notas](https://cleoquintiliano.github.io/ligasql/docs/versoes/v0.7.1.html) |
+| v0.7.0 | 09/12/2026 | Painel em quatro seções e diagrama do banco inteiro | [jogar](https://cleoquintiliano.github.io/ligasql/versoes/v0.7.0/), [notas](https://cleoquintiliano.github.io/ligasql/docs/versoes/v0.7.0.html) |
 | v0.5.1 | 09/12/2026 | Coordenador técnico, extrato completo e partida animada | [jogar](https://cleoquintiliano.github.io/ligasql/versoes/v0.5.1/), [notas](https://cleoquintiliano.github.io/ligasql/docs/versoes/v0.5.1.html) |
 | v0.5.0 | 09/12/2026 | O que falta na missão, diagrama e efeitos colaterais | [jogar](https://cleoquintiliano.github.io/ligasql/versoes/v0.5.0/), [notas](https://cleoquintiliano.github.io/ligasql/docs/versoes/v0.5.0.html) |
 | v0.4.1 | 09/12/2026 | Missões consultáveis, larguras ajustáveis e autoria | [jogar](https://cleoquintiliano.github.io/ligasql/versoes/v0.4.1/), [notas](https://cleoquintiliano.github.io/ligasql/docs/versoes/v0.4.1.html) |
@@ -32,10 +58,10 @@ O endereço `jogar/` tem sempre a versão atual. As versões anteriores continua
 ## Estrutura do repositório
 
 ```
-index.html      página inicial com a lista de versões
+index.html      site do projeto (landing page)
 jogar/          versão atual do jogo
 versoes/        versões anteriores, jogáveis
-docs/versoes/   notas de cada versão
+docs/           documentação (Markdown e HTML)
 assets/         estilo do site, fonte Ubuntu, ícone
 ```
 
@@ -52,7 +78,7 @@ Depois abra http://localhost:8000.
 
 ## Como citar
 
-BRITO, Cléo Quintiliano Fernandes de. **Liga SQL**: jogo educacional para o ensino de Banco de Dados e SQL. Versão 0.7.0. Londrina, 2026. Produto educacional. Disponível em: https://cleoquintiliano.github.io/ligasql/. Acesso em: dia mês ano.
+BRITO, Cléo Quintiliano Fernandes de. **Liga SQL**: jogo educacional para o ensino de Banco de Dados e SQL. Versão 0.7.1. Londrina, 2026. Produto educacional. Disponível em: https://cleoquintiliano.github.io/ligasql/. Acesso em: dia mês ano.
 
 ## Licença
 

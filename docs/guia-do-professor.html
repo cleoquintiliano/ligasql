@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guia do professor | Liga SQL</title>
+  <meta name="description" content="Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL.">
+  <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo"><div class="conteiner"><a class="marca" href="../">Liga SQL <small>ensino de Banco de Dados</small></a><nav aria-label="Principal"><a href="../jogar/">Jogar</a><a href="../docs/guia-do-professor.html">Professores</a><a href="../docs/" aria-current="page">Documentação</a><a href="../#versoes">Versões</a><a href="https://github.com/cleoquintiliano/ligasql">GitHub</a></nav></div></header>
+  <main id="conteudo"><article class="doc"><p class="trilha"><a href="../docs/">Documentação</a></p><h1 id="guia-do-professor">Guia do professor</h1>
+<p>Este guia ajuda a planejar o uso da Liga SQL em aulas de Banco de Dados. O jogo foi pensado para cursos técnicos de nível médio (Desenvolvimento de Sistemas e Informática para Internet), na fase de aprendizagem inicial da linguagem SQL, e pode ser usado também em cursos de graduação, cursos livres ou estudo individual.</p>
+<h2 id="objetivo-de-aprendizagem">Objetivo de aprendizagem</h2>
+<p>Ao final do percurso, espera-se que o estudante seja capaz de:</p>
+<ol>
+<li>distinguir as cinco categorias de comandos SQL (DDL, DML, DQL, DCL e TCL) pela pergunta que cada uma responde;</li>
+<li>criar e alterar a estrutura de um banco com restrições de integridade (chave primária, chave estrangeira, NOT NULL, CHECK);</li>
+<li>inserir, alterar e remover dados com segurança, usando WHERE;</li>
+<li>responder perguntas sobre os dados com consultas que usam filtros, ordenação, agregação, agrupamento e junções;</li>
+<li>aplicar o princípio do menor privilégio com GRANT e REVOKE e reconhecer dado pessoal sensível no sentido da LGPD;</li>
+<li>explicar e usar transações (COMMIT, ROLLBACK, SAVEPOINT) para garantir atomicidade.</li>
+</ol>
+<p>O nível de profundidade, descrito com a taxonomia revisada de Bloom (ANDERSON; KRATHWOHL, 2001), vai de lembrar e compreender (identificar a categoria e o efeito de um comando) até aplicar e analisar (escrever o comando para uma situação nova e interpretar o resultado de uma consulta).</p>
+<h2 id="pre-requisitos">Pré-requisitos</h2>
+<p>O módulo 0 do jogo faz um diagnóstico rápido, sem nota, de quatro pré-requisitos:</p>
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Pré-requisito</th>
+<th>Como é verificado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>Modelagem conceitual: ler um Diagrama Entidade-Relacionamento (entidade, atributo, relacionamento e cardinalidade)</td>
+<td>Pergunta sobre o relacionamento entre Clube e Jogador</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Modelo relacional: tabela, linha, coluna, chave primária e chave estrangeira; o relacionamento 1:N vira chave estrangeira no lado N</td>
+<td>Pergunta sobre onde fica a chave estrangeira</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>Lógica de programação: tipos de dados, operadores relacionais e lógicos</td>
+<td>Duas perguntas: tipos de dados e o valor de uma condição composta</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>Letramento digital: usar o navegador, digitar e corrigir texto, copiar e colar</td>
+<td>Observado pelo professor no uso do terminal</td>
+</tr>
+</tbody>
+</table>
+<p>As respostas ficam no Diário do estudante e no relatório. Quem errar recebe uma revisão curta e segue em frente; o professor vê no relatório o que precisa ser retomado.</p>
+<h2 id="organizacao-das-aulas">Organização das aulas</h2>
+<p>São 28 missões: 4 de diagnóstico e 24 de conteúdo (DDL 5, DML 5, DQL 6, DCL 4, TCL 4). Com 5 a 10 minutos por missão, o percurso completo leva de 3 a 4 horas.</p>
+<h3 id="opcao-a-cinco-aulas-de-50-minutos-recomendada">Opção A: cinco aulas de 50 minutos (recomendada)</h3>
+<table>
+<thead>
+<tr>
+<th>Aula</th>
+<th>Conteúdo</th>
+<th>Missões</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Apresentação, diagnóstico e DDL</td>
+<td>Módulo 0 e Módulo 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>DML</td>
+<td>Módulo 2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DQL</td>
+<td>Módulo 3 (inclui jogar a primeira rodada)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>DCL e LGPD</td>
+<td>Módulo 4</td>
+</tr>
+<tr>
+<td>5</td>
+<td>TCL e fechamento</td>
+<td>Módulo 5, reflexões e relatório</td>
+</tr>
+</tbody>
+</table>
+<h3 id="opcao-b-tres-aulas-de-50-minutos-compacta">Opção B: três aulas de 50 minutos (compacta)</h3>
+<table>
+<thead>
+<tr>
+<th>Aula</th>
+<th>Conteúdo</th>
+<th>Missões essenciais</th>
+<th>Podem virar desafio extra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Diagnóstico, DDL e DML</td>
+<td>Módulos 0, 1 e 2</td>
+<td>DROP TABLE</td>
+</tr>
+<tr>
+<td>2</td>
+<td>DQL</td>
+<td>Módulo 3</td>
+<td>HAVING</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DCL e TCL</td>
+<td>Módulos 4 e 5</td>
+<td>SAVEPOINT, atomicidade</td>
+</tr>
+</tbody>
+</table>
+<h2 id="momentos-de-cada-aula">Momentos de cada aula</h2>
+<ol>
+<li><strong>Abertura (5 min):</strong> apresente a situação do módulo e a pergunta da categoria (por exemplo, "Como os dados serão guardados?").</li>
+<li><strong>Jogo (35 min):</strong> os estudantes avançam nas missões. Antes de executar, cada missão pede uma previsão; isso ajuda a perceber concepções equivocadas.</li>
+<li><strong>Socialização (10 min):</strong> discuta os erros mais comuns da turma (os códigos de erro aparecem no Diário) e as respostas da reflexão do fim do módulo.</li>
+</ol>
+<h2 id="recursos-do-jogo-que-apoiam-o-professor">Recursos do jogo que apoiam o professor</h2>
+<table>
+<thead>
+<tr>
+<th>Recurso</th>
+<th>Onde</th>
+<th>Como usar em aula</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dicas em três níveis</td>
+<td>Em cada missão</td>
+<td>Pista, modelo com lacunas e exemplo completo. O relatório registra quantas dicas cada estudante usou.</td>
+</tr>
+<tr>
+<td>Lista "O que a missão pede"</td>
+<td>Em cada missão</td>
+<td>Mostra o que já foi cumprido; reduz a dependência do professor para conferir.</td>
+</tr>
+<tr>
+<td>Reflexão ao fim de cada módulo</td>
+<td>Ao concluir o módulo</td>
+<td>Duas perguntas orientadoras; as respostas vão para o relatório.</td>
+</tr>
+<tr>
+<td>Guia de comandos</td>
+<td>Banco de dados &gt; Guia de comandos</td>
+<td>Definição de cada categoria, sintaxe, exemplos e erros comuns. Há versão para imprimir.</td>
+</tr>
+<tr>
+<td>Diagrama do banco</td>
+<td>Banco de dados &gt; Diagrama</td>
+<td>Mostra o banco inteiro no estilo do MySQL Workbench e evolui a cada comando.</td>
+</tr>
+<tr>
+<td>Coordenador técnico</td>
+<td>Clube &gt; Coordenador</td>
+<td>Análises com a consulta SQL que as produziu; bom ponto de partida para discutir DQL.</td>
+</tr>
+<tr>
+<td>Relatório</td>
+<td>Progresso &gt; Relatório</td>
+<td>Arquivo .txt com missões, tempos, dicas, previsões, erros, conquistas, reflexões e o registro de comandos.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="avaliacao">Avaliação</h2>
+<p>Sugestões de evidências de aprendizagem, sem depender de pontuação do jogo:</p>
+<ul>
+<li><strong>relatório do estudante:</strong> missões concluídas, previsões corretas, erros que foram corrigidos e qualidade das reflexões;</li>
+<li><strong>autonomia:</strong> o relatório mostra quantas dicas cada estudante usou em cada missão;</li>
+<li><strong>atividade de transferência:</strong> depois do jogo, peça uma consulta ou um CREATE TABLE para um contexto diferente do futebol (biblioteca, loja, escola).</li>
+</ul>
+<p>As conquistas do jogo estão ligadas a conceitos (integridade referencial, transação, menor privilégio) e não a ranking, para evitar comparação entre estudantes.</p>
+<h2 id="cuidados">Cuidados</h2>
+<ul>
+<li><strong>Identificação:</strong> o jogo pede apenas apelido e código da turma. Oriente os estudantes a não usarem nome completo.</li>
+<li><strong>Dados no navegador:</strong> o progresso fica no navegador usado. Em laboratórios com perfis apagados ao fim do dia, peça o relatório ao final de cada aula.</li>
+<li><strong>Diferenças do MySQL:</strong> o jogo usa SQLite no navegador e adapta a sintaxe do MySQL. As diferenças estão descritas em <a href="arquitetura.html">Arquitetura técnica</a> e o jogo avisa quando um comando não existe nesta versão.</li>
+</ul>
+<h2 id="referencias">Referências</h2>
+<p>ANDERSON, L. W.; KRATHWOHL, D. R. (ed.). <strong>A taxonomy for learning, teaching, and assessing</strong>: a revision of Bloom's taxonomy of educational objectives. New York: Longman, 2001.</p></article></main>
+  <footer class="rodape"><div class="conteiner">
+    <div><p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
+    <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p></div>
+    <div><p><a href="../docs/privacidade.html">Privacidade</a></p><p><a href="../docs/acessibilidade.html">Acessibilidade</a></p><p><a href="../docs/como-citar.html">Como citar</a></p><p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p></div>
+  </div></footer>
+</body>
+</html>

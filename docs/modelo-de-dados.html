@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modelo de dados | Liga SQL</title>
+  <meta name="description" content="Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL.">
+  <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo"><div class="conteiner"><a class="marca" href="../">Liga SQL <small>ensino de Banco de Dados</small></a><nav aria-label="Principal"><a href="../jogar/">Jogar</a><a href="../docs/guia-do-professor.html">Professores</a><a href="../docs/" aria-current="page">Documentação</a><a href="../#versoes">Versões</a><a href="https://github.com/cleoquintiliano/ligasql">GitHub</a></nav></div></header>
+  <main id="conteudo"><article class="doc"><p class="trilha"><a href="../docs/">Documentação</a></p><h1 id="modelo-de-dados">Modelo de dados</h1>
+<p>O banco do jogo tem três camadas, as mesmas do diagrama EER do jogo (Banco de dados &gt; Diagrama): as tabelas que <strong>o estudante cria</strong>, as tabelas do <strong>mundo do jogo</strong> (somente leitura para o estudante) e as <strong>visões</strong>, por onde o estudante consulta e age. Tabelas internas do motor (com nome iniciado por <code>_</code>) não aparecem para o estudante e não são descritas aqui.</p>
+<p>Legenda: <strong>PK</strong> chave primária; <strong>FK</strong> chave estrangeira; <strong>NN</strong> NOT NULL. Os tipos são os do SQLite no navegador; o estudante escreve no dialeto do MySQL (por exemplo, <code>INT</code> e <code>VARCHAR(60)</code>).</p>
+<h2 id="tabelas-criadas-pelo-estudante">Tabelas criadas pelo estudante</h2>
+<p>Estas tabelas nascem nas missões do Módulo 1 (DDL). A estrutura abaixo é a pedida pelo estatuto da federação; o estudante pode acrescentar colunas.</p>
+<h3 id="clube"><code>clube</code></h3>
+<p>O clube do estudante, criado no Módulo 1 conforme o estatuto: nome e sigla obrigatórios, cidade como chave estrangeira para <code>cidades</code>, ano de fundação e cores.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>nome</code></td>
+<td>VARCHAR(60)</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sigla</code></td>
+<td>CHAR(3)</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>cidade_id</code></td>
+<td>INT</td>
+<td>FK, NN</td>
+<td><code>cidades.id</code></td>
+</tr>
+<tr>
+<td><code>ano_fundacao</code></td>
+<td>INT</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cor_principal</code></td>
+<td>VARCHAR(20)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cor_secundaria</code></td>
+<td>VARCHAR(20)</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="estadio"><code>estadio</code></h3>
+<p>O estádio do clube, com a regra de domínio <code>CHECK (capacidade &lt;= 15000)</code> e chave estrangeira para <code>clube</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>nome</code></td>
+<td>VARCHAR(80)</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>capacidade</code></td>
+<td>INT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clube_id</code></td>
+<td>INT</td>
+<td>FK, NN</td>
+<td><code>clube.id</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="tabelas-do-mundo-do-jogo">Tabelas do mundo do jogo</h2>
+<h3 id="cidades"><code>cidades</code></h3>
+<p>Cidades reais onde os clubes podem ter sede, com país, continente, coordenadas, altitude (que afeta o cansaço na partida) e população em milhares.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>nome</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pais</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>continente</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>latitude</code></td>
+<td>REAL</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>longitude</code></td>
+<td>REAL</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>altitude_m</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>populacao_mil</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="clubes"><code>clubes</code></h3>
+<p>Todos os clubes da liga: os 7 controlados pelo computador e o do estudante, copiado da tabela <code>clube</code> quando a federação aprova o registro. Guarda estádio, capacidade, ingresso, tática e reputação.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>nome</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sigla</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>cidade_id</code></td>
+<td>INTEGER</td>
+<td>FK, NN</td>
+<td><code>cidades.id</code></td>
+</tr>
+<tr>
+<td><code>cor_principal</code></td>
+<td>TEXT</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cor_secundaria</code></td>
+<td>TEXT</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>controle</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>estadio</code></td>
+<td>TEXT</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>capacidade</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>preco_ingresso</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tatica</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>reputacao</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="escalacoes"><code>escalacoes</code></h3>
+<p>Os 11 titulares do clube do estudante. Os clubes do computador escalam os melhores jogadores na hora de cada partida.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jogador_id</code></td>
+<td>INTEGER</td>
+<td>PK, FK</td>
+<td><code>jogadores.id</code></td>
+</tr>
+<tr>
+<td><code>clube_id</code></td>
+<td>INTEGER</td>
+<td>FK, NN</td>
+<td><code>clubes.id</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="eventos_jogador"><code>eventos_jogador</code></h3>
+<p>Histórico dos jogadores: transferências, dispensas, lesões (sem diagnóstico), expulsões, insatisfação por falta de jogos e aposentadoria.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>jogador_id</code></td>
+<td>INTEGER</td>
+<td>FK, NN</td>
+<td><code>jogadores.id</code></td>
+</tr>
+<tr>
+<td><code>temporada</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>rodada</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipo</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>descricao</code></td>
+<td>TEXT</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="eventos_partida"><code>eventos_partida</code></h3>
+<p>Lances de cada partida, minuto a minuto: chutes (com xG, a probabilidade de gol), gols, defesas, desarmes, faltas, cartões, substituições.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>partida_id</code></td>
+<td>INTEGER</td>
+<td>FK, NN</td>
+<td><code>partidas.id</code></td>
+</tr>
+<tr>
+<td><code>minuto</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipo</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clube_id</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>jogador_id</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>xg</code></td>
+<td>REAL</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>descricao</code></td>
+<td>TEXT</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="jogadores"><code>jogadores</code></h3>
+<p>Todos os jogadores, com posição, idade, atributos (finalização, passe, desarme, velocidade, resistência, reflexos), condição física, moral, salário e valor de mercado.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clube_id</code></td>
+<td>INTEGER</td>
+<td>FK</td>
+<td><code>clubes.id</code></td>
+</tr>
+<tr>
+<td><code>nome</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>posicao</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>idade</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>finalizacao</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>passe</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>desarme</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>velocidade</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>resistencia</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>reflexos</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>condicao</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>moral</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>salario_semanal</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>valor_mercado</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>aposentado</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>jogos_sem_entrar</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="lancamentos"><code>lancamentos</code></h3>
+<p>Movimentação financeira de cada clube por rodada: aporte inicial, bilheteria, patrocínio, premiação, salários, contratação, venda e rescisão.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clube_id</code></td>
+<td>INTEGER</td>
+<td>FK, NN</td>
+<td><code>clubes.id</code></td>
+</tr>
+<tr>
+<td><code>temporada</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>rodada</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tipo</code></td>
+<td>TEXT</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>valor</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>descricao</code></td>
+<td>TEXT</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="partidas"><code>partidas</code></h3>
+<p>Calendário e resultados: temporada, rodada, mandante, visitante, gols, público e se a partida já foi jogada.</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Restrições</th>
+<th>Referencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>INTEGER</td>
+<td>PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>temporada</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>rodada</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mandante_id</code></td>
+<td>INTEGER</td>
+<td>FK, NN</td>
+<td><code>clubes.id</code></td>
+</tr>
+<tr>
+<td><code>visitante_id</code></td>
+<td>INTEGER</td>
+<td>FK, NN</td>
+<td><code>clubes.id</code></td>
+</tr>
+<tr>
+<td><code>gols_mandante</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>gols_visitante</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>publico</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>jogada</code></td>
+<td>INTEGER</td>
+<td>NN</td>
+<td></td>
+</tr>
+<tr>
+<td><code>semente</code></td>
+<td>INTEGER</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="tabela-de-acesso-restrito">Tabela de acesso restrito</h2>
+<h3 id="lesoes"><code>lesoes</code></h3>
+<p>Lesões dos jogadores.</p>
+<p>Guarda dado de saúde (dado pessoal sensível, LGPD). O estudante não pode consultá-la nem conceder acesso a ela; a disponibilidade dos jogadores é vista pela visão <code>v_disponibilidade</code>.</p>
+<h2 id="visoes">Visões</h2>
+<p>As visões são a interface do estudante com o mundo do jogo. Algumas aceitam <code>INSERT</code>, <code>UPDATE</code> ou <code>DELETE</code>, aplicados pelo jogo com as regras do mundo.</p>
+<table>
+<thead>
+<tr>
+<th>Visão</th>
+<th>O que mostra</th>
+<th>Lê de</th>
+<th>Aceita</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v_calendario</code></td>
+<td>Jogos do clube do estudante na temporada, com placar e situação</td>
+<td><code>clubes</code>, <code>partidas</code></td>
+<td>só consulta</td>
+</tr>
+<tr>
+<td><code>v_classificacao</code></td>
+<td>Tabela de classificação da temporada (pontos, vitórias, empates, derrotas, gols, saldo)</td>
+<td><code>clubes</code>, <code>partidas</code></td>
+<td>só consulta</td>
+</tr>
+<tr>
+<td><code>v_contratacoes</code></td>
+<td>Contratações feitas pelo clube</td>
+<td><code>eventos_jogador</code>, <code>jogadores</code></td>
+<td><code>INSERT</code> (contratar)</td>
+</tr>
+<tr>
+<td><code>v_disponibilidade</code></td>
+<td>Se cada jogador está disponível ou lesionado, sem revelar o diagnóstico</td>
+<td><code>jogadores</code>, <code>lesoes</code></td>
+<td>só consulta</td>
+</tr>
+<tr>
+<td><code>v_extrato</code></td>
+<td>Extrato financeiro do clube do estudante</td>
+<td><code>lancamentos</code></td>
+<td>só consulta</td>
+</tr>
+<tr>
+<td><code>v_mercado</code></td>
+<td>Jogadores à venda, com nota geral, clube atual, custo de contratação e salário</td>
+<td><code>clubes</code>, <code>jogadores</code></td>
+<td>só consulta</td>
+</tr>
+<tr>
+<td><code>v_meu_clube</code></td>
+<td>Dados do clube do estudante, incluindo cidade, estádio, ingresso, tática e saldo</td>
+<td><code>cidades</code>, <code>clubes</code>, <code>lancamentos</code></td>
+<td><code>UPDATE</code> de <code>preco_ingresso</code> e <code>tatica</code></td>
+</tr>
+<tr>
+<td><code>v_meu_elenco</code></td>
+<td>Elenco do clube com atributos, nota geral, situação (titular ou reserva) e disponibilidade</td>
+<td><code>escalacoes</code>, <code>jogadores</code>, <code>lesoes</code></td>
+<td><code>DELETE</code> com <code>WHERE</code> (dispensar)</td>
+</tr>
+<tr>
+<td><code>v_minha_escalacao</code></td>
+<td>Os 11 titulares com nota geral e condição física</td>
+<td><code>escalacoes</code>, <code>jogadores</code></td>
+<td><code>UPDATE</code> (trocar um titular)</td>
+</tr>
+<tr>
+<td><code>v_permissoes</code></td>
+<td>Contas criadas e privilégios concedidos com <code>CREATE USER</code> e <code>GRANT</code> (DCL simulado)</td>
+<td>tabelas internas</td>
+<td>só consulta</td>
+</tr>
+<tr>
+<td><code>v_rodada</code></td>
+<td>Jogos de todas as rodadas da liga</td>
+<td><code>clubes</code>, <code>partidas</code></td>
+<td>só consulta</td>
+</tr>
+</tbody>
+</table>
+<h2 id="relacionamentos">Relacionamentos</h2>
+<table>
+<thead>
+<tr>
+<th>Chave estrangeira</th>
+<th>Referencia</th>
+<th>Cardinalidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clube.cidade_id</code></td>
+<td><code>cidades.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>clubes.cidade_id</code></td>
+<td><code>cidades.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>escalacoes.clube_id</code></td>
+<td><code>clubes.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>escalacoes.jogador_id</code></td>
+<td><code>jogadores.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>estadio.clube_id</code></td>
+<td><code>clube.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>eventos_jogador.jogador_id</code></td>
+<td><code>jogadores.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>eventos_partida.partida_id</code></td>
+<td><code>partidas.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>jogadores.clube_id</code></td>
+<td><code>clubes.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>lancamentos.clube_id</code></td>
+<td><code>clubes.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>lesoes.jogador_id</code></td>
+<td><code>jogadores.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>partidas.visitante_id</code></td>
+<td><code>clubes.id</code></td>
+<td>N:1</td>
+</tr>
+<tr>
+<td><code>partidas.mandante_id</code></td>
+<td><code>clubes.id</code></td>
+<td>N:1</td>
+</tr>
+</tbody>
+</table>
+<p>Quando a federação aprova o registro, os dados da tabela <code>clube</code> do estudante são copiados para a tabela <code>clubes</code> do mundo; é por ela que o clube se liga a jogadores, partidas e lançamentos.</p></article></main>
+  <footer class="rodape"><div class="conteiner">
+    <div><p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
+    <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p></div>
+    <div><p><a href="../docs/privacidade.html">Privacidade</a></p><p><a href="../docs/acessibilidade.html">Acessibilidade</a></p><p><a href="../docs/como-citar.html">Como citar</a></p><p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p></div>
+  </div></footer>
+</body>
+</html>

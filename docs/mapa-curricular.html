@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa curricular | Liga SQL</title>
+  <meta name="description" content="Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL.">
+  <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo"><div class="conteiner"><a class="marca" href="../">Liga SQL <small>ensino de Banco de Dados</small></a><nav aria-label="Principal"><a href="../jogar/">Jogar</a><a href="../docs/guia-do-professor.html">Professores</a><a href="../docs/" aria-current="page">Documentação</a><a href="../#versoes">Versões</a><a href="https://github.com/cleoquintiliano/ligasql">GitHub</a></nav></div></header>
+  <main id="conteudo"><article class="doc"><p class="trilha"><a href="../docs/">Documentação</a></p><h1 id="mapa-curricular">Mapa curricular</h1>
+<p>Este documento relaciona a Liga SQL aos documentos que orientam o currículo da educação básica e da educação profissional técnica no Brasil. Ele é um ponto de partida: o professor deve conferir as habilidades e os perfis no texto oficial da sua rede e do plano de curso.</p>
+<h2 id="educacao-profissional-tecnica-de-nivel-medio">Educação profissional técnica de nível médio</h2>
+<p>O Catálogo Nacional de Cursos Técnicos (CNCT), em sua quarta edição (BRASIL, 2020), organiza os cursos por eixo tecnológico. A Liga SQL foi pensada para dois cursos do eixo Informação e Comunicação:</p>
+<table>
+<thead>
+<tr>
+<th>Curso</th>
+<th>Onde o jogo contribui</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Técnico em Desenvolvimento de Sistemas</td>
+<td>Modelagem e implementação de bancos de dados relacionais; escrita de comandos SQL para persistência e consulta; integridade e segurança dos dados</td>
+</tr>
+<tr>
+<td>Técnico em Informática para Internet</td>
+<td>Bancos de dados para aplicações web; consultas que alimentam páginas e relatórios; controle de acesso e proteção de dados pessoais</td>
+</tr>
+</tbody>
+</table>
+<p>No ensino médio integrado ou concomitante, o jogo cabe na unidade curricular de Banco de Dados (ou equivalente), na fase de introdução à linguagem SQL, depois da modelagem conceitual e lógica.</p>
+<h2 id="computacao-na-educacao-basica">Computação na educação básica</h2>
+<p>A Resolução CNE/CEB nº 1, de 4 de outubro de 2022, define normas sobre Computação na Educação Básica em complemento à BNCC (BRASIL, 2022), organizadas em três eixos: Pensamento Computacional, Mundo Digital e Cultura Digital. A Liga SQL se relaciona com os três:</p>
+<table>
+<thead>
+<tr>
+<th>Eixo</th>
+<th>Relação com o jogo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pensamento Computacional</td>
+<td>Decompor um problema do clube em consultas; abstrair o mundo do jogo em tabelas e relacionamentos; escrever instruções precisas para o banco executar</td>
+</tr>
+<tr>
+<td>Mundo Digital</td>
+<td>Como os dados são representados e guardados (tipos, tabelas, chaves); como sistemas garantem consistência (restrições, transações)</td>
+</tr>
+<tr>
+<td>Cultura Digital</td>
+<td>Proteção de dados pessoais e sensíveis, princípio do menor privilégio e responsabilidade no uso de dados (LGPD)</td>
+</tr>
+</tbody>
+</table>
+<p>As habilidades específicas do ensino médio devem ser conferidas no documento oficial; este mapa não atribui códigos de habilidade para evitar correspondências imprecisas.</p>
+<h2 id="legislacao-de-protecao-de-dados">Legislação de proteção de dados</h2>
+<table>
+<thead>
+<tr>
+<th>Norma</th>
+<th>Onde aparece no jogo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lei Geral de Proteção de Dados Pessoais, Lei nº 13.709/2018 (BRASIL, 2018)</td>
+<td>Missão sobre dado sensível (lesões são dado de saúde); acesso restrito à tabela <code>lesoes</code>; consulta pela visão <code>v_disponibilidade</code></td>
+</tr>
+<tr>
+<td>Estatuto Digital da Criança e do Adolescente (ECA Digital), Lei nº 15.211/2025 (BRASIL, 2025)</td>
+<td>O próprio produto: sem coleta de dados, sem conta, sem publicidade, identificação só por apelido (veja <a href="privacidade.html">Privacidade</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="conteudos-de-banco-de-dados-por-modulo">Conteúdos de Banco de Dados por módulo</h2>
+<table>
+<thead>
+<tr>
+<th>Módulo</th>
+<th>Conteúdos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0, Pré-requisitos</td>
+<td>Diagrama Entidade-Relacionamento, modelo relacional, tipos de dados, lógica booleana</td>
+</tr>
+<tr>
+<td>1, DDL</td>
+<td>CREATE DATABASE, CREATE TABLE, tipos, PRIMARY KEY, FOREIGN KEY, NOT NULL, CHECK, ALTER TABLE, DROP TABLE</td>
+</tr>
+<tr>
+<td>2, DML</td>
+<td>INSERT, UPDATE e DELETE com WHERE; inserção e alteração por visões</td>
+</tr>
+<tr>
+<td>3, DQL</td>
+<td>SELECT, WHERE, AND/OR, ORDER BY, LIMIT, COUNT/SUM/AVG/MIN/MAX, GROUP BY, HAVING, INNER JOIN</td>
+</tr>
+<tr>
+<td>4, DCL</td>
+<td>CREATE USER, GRANT, REVOKE, SHOW GRANTS, menor privilégio, dado sensível</td>
+</tr>
+<tr>
+<td>5, TCL</td>
+<td>START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT, atomicidade</td>
+</tr>
+</tbody>
+</table>
+<h2 id="referencias">Referências</h2>
+<p>BRASIL. Conselho Nacional de Educação. Câmara de Educação Básica. Resolução nº 2, de 15 de dezembro de 2020. Aprova a quarta edição do Catálogo Nacional de Cursos Técnicos. Brasília, DF: MEC, 2020.</p>
+<p>BRASIL. Conselho Nacional de Educação. Câmara de Educação Básica. Resolução nº 1, de 4 de outubro de 2022. Normas sobre Computação na Educação Básica: complemento à BNCC. <strong>Diário Oficial da União</strong>, Brasília, DF, 6 out. 2022. Seção 1, p. 33.</p>
+<p>BRASIL. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD). Brasília, DF: Presidência da República, 2018.</p>
+<p>BRASIL. Lei nº 15.211, de 17 de setembro de 2025. Dispõe sobre a proteção de crianças e adolescentes em ambientes digitais (Estatuto Digital da Criança e do Adolescente). Brasília, DF: Presidência da República, 2025.</p></article></main>
+  <footer class="rodape"><div class="conteiner">
+    <div><p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
+    <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p></div>
+    <div><p><a href="../docs/privacidade.html">Privacidade</a></p><p><a href="../docs/acessibilidade.html">Acessibilidade</a></p><p><a href="../docs/como-citar.html">Como citar</a></p><p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p></div>
+  </div></footer>
+</body>
+</html>

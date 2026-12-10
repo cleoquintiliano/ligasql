@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Se você usar este produto educacional, cite-o como abaixo."
+type: software
+title: "Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL"
+abstract: "Jogo web de gestão de clube de futebol em que toda decisão é um comando SQL. Percurso nas cinco categorias de comandos (DDL, DML, DQL, DCL e TCL), para cursos técnicos de Desenvolvimento de Sistemas e Informática para Internet e para qualquer pessoa que queira aprender SQL."
+authors:
+  - family-names: "Brito"
+    given-names: "Cléo Quintiliano Fernandes de"
+    affiliation: "Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP)"
+version: "0.7.1"
+date-released: "2026-12-10"
+license: CC-BY-NC-SA-4.0
+url: "https://cleoquintiliano.github.io/ligasql/"
+repository-code: "https://github.com/cleoquintiliano/ligasql"
+keywords:
+  - "banco de dados"
+  - "SQL"
+  - "jogo educacional"
+  - "gamificação"
+  - "educação profissional e tecnológica"
+  - "ensino de computação"

@@ -2,6 +2,16 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.7.1] - 2026-12-10
+
+**Fonte Ubuntu e publicação no GitHub Pages.** O jogo adota a fonte Ubuntu, alinhado à identidade visual do site do projeto, publicado com landing page, histórico de versões e documentação completa.
+
+- Fonte Ubuntu (texto e títulos) e Ubuntu Mono (terminal e código), servidas pelo próprio site.
+- Ajustes de tamanho nas seções do painel e no código para a nova fonte.
+- Ligação entre visões e tabelas no diagrama mais precisa (só tabelas lidas em FROM e JOIN).
+- Landing page do projeto, histórico de versões jogáveis e documentação completa.
+- Licença Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0).
+
 ## [0.7.0] - 2026-12-09
 
 **Painel em quatro seções e diagrama do banco inteiro.** O painel é reorganizado em Clube, Partida, Banco de dados e Progresso, e o diagrama passa a mostrar todo o banco em camadas, acompanhando o jogo. Não houve versão 0.6.
@@ -93,6 +103,7 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.7.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.7.1
 [0.7.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.7.0
 [0.5.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.5.1
 [0.5.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.5.0

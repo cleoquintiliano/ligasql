@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Como jogar | Liga SQL</title>
+  <meta name="description" content="Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL.">
+  <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo"><div class="conteiner"><a class="marca" href="../">Liga SQL <small>ensino de Banco de Dados</small></a><nav aria-label="Principal"><a href="../jogar/">Jogar</a><a href="../docs/guia-do-professor.html">Professores</a><a href="../docs/" aria-current="page">Documentação</a><a href="../#versoes">Versões</a><a href="https://github.com/cleoquintiliano/ligasql">GitHub</a></nav></div></header>
+  <main id="conteudo"><article class="doc"><p class="trilha"><a href="../docs/">Documentação</a></p><h1 id="como-jogar">Como jogar</h1>
+<p>A Liga SQL é um jogo de gestão de clube de futebol em que <strong>toda decisão é um comando SQL</strong>. Você funda o clube criando tabelas, contrata jogadores inserindo linhas, analisa partidas com consultas, protege dados de saúde controlando permissões e garante que decisões aconteçam por inteiro com transações.</p>
+<p>O jogo roda no navegador, em computador, tablet ou celular, sem instalar nada e sem criar conta. É indicado para estudantes de cursos técnicos de Desenvolvimento de Sistemas e de Informática para Internet, mas qualquer pessoa que queira aprender SQL pode jogar.</p>
+<p><strong>Jogar agora:</strong> <a href="../jogar/">versão atual</a></p>
+<h2 id="a-tela">A tela</h2>
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Para que serve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Missões</strong> (esquerda)</td>
+<td>O caminho de aprendizagem. Cada missão traz uma situação, o conceito, o desafio, a lista do que ela pede e dicas que só aparecem quando você pede. Missões concluídas podem ser revistas.</td>
+</tr>
+<tr>
+<td><strong>Terminal SQL</strong> (centro)</td>
+<td>Onde você escreve e executa os comandos. Cada resultado mostra a categoria do comando (DDL, DML, DQL, DCL ou TCL).</td>
+</tr>
+<tr>
+<td><strong>Painel</strong> (direita)</td>
+<td>Quatro seções: <strong>Clube</strong> (resumo, coordenador técnico, finanças, mapa), <strong>Partida</strong> (ao vivo, calendário, classificação), <strong>Banco de dados</strong> (diagrama, tabelas e visões, guia de comandos) e <strong>Progresso</strong> (diário, conquistas, relatório).</td>
+</tr>
+</tbody>
+</table>
+<p>As três áreas têm largura ajustável: arraste as divisórias entre elas. A divisória entre o editor e a saída do terminal ajusta a altura.</p>
+<h2 id="o-caminho-das-missoes">O caminho das missões</h2>
+<p>O percurso segue as cinco categorias de comandos SQL, nesta ordem:</p>
+<table>
+<thead>
+<tr>
+<th>Módulo</th>
+<th>Categoria</th>
+<th>Pergunta que responde</th>
+<th>O que você faz no jogo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Pré-requisitos</td>
+<td>O que preciso saber antes?</td>
+<td>Responde a 4 perguntas de diagnóstico</td>
+</tr>
+<tr>
+<td>1</td>
+<td>DDL (Linguagem de Definição de Dados)</td>
+<td>Como os dados serão guardados?</td>
+<td>Cria o banco e as tabelas do clube conforme o estatuto da federação</td>
+</tr>
+<tr>
+<td>2</td>
+<td>DML (Linguagem de Manipulação de Dados)</td>
+<td>Que dados guardar, alterar ou remover?</td>
+<td>Registra o clube, define o ingresso, contrata, escala e dispensa jogadores</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DQL (Linguagem de Consulta de Dados)</td>
+<td>O que os dados dizem?</td>
+<td>Consulta o elenco, filtra o mercado, analisa partidas com agregação e junções</td>
+</tr>
+<tr>
+<td>4</td>
+<td>DCL (Linguagem de Controle de Dados)</td>
+<td>Quem pode acessar o quê?</td>
+<td>Cria uma conta para a imprensa, concede e revoga privilégios, protege dados de saúde</td>
+</tr>
+<tr>
+<td>5</td>
+<td>TCL (Linguagem de Controle de Transações)</td>
+<td>Como garantir tudo ou nada?</td>
+<td>Testa decisões com transações, confirma, volta a um ponto salvo e desfaz uma contratação inteira</td>
+</tr>
+</tbody>
+</table>
+<p>Uma missão só é concluída quando os módulos anteriores estão completos.</p>
+<h2 id="comandos-uteis">Comandos úteis</h2>
+<table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HELP;</code></td>
+<td>Lista os comandos especiais do jogo</td>
+</tr>
+<tr>
+<td><code>SHOW TABLES;</code></td>
+<td>Lista as tabelas e visões</td>
+</tr>
+<tr>
+<td><code>DESCRIBE nome_da_tabela;</code></td>
+<td>Mostra as colunas de uma tabela</td>
+</tr>
+<tr>
+<td><code>SELECT * FROM v_pendencias;</code></td>
+<td>Mostra o que falta para a federação registrar o clube</td>
+</tr>
+<tr>
+<td><code>SELECT * FROM v_meu_elenco;</code></td>
+<td>Mostra o seu elenco</td>
+</tr>
+<tr>
+<td><code>SELECT * FROM v_mercado;</code></td>
+<td>Mostra os jogadores à venda</td>
+</tr>
+</tbody>
+</table>
+<p>Atalhos: <strong>Ctrl + Enter</strong> executa; <strong>Alt + seta para cima/baixo</strong> percorre o histórico de comandos.</p>
+<h2 id="quando-algo-da-errado">Quando algo dá errado</h2>
+<ul>
+<li><strong>Mensagens de erro</strong> seguem os códigos do MySQL (por exemplo, 1452 para chave estrangeira inexistente) e explicam o que fazer.</li>
+<li><strong>O terminal avisa o que falta</strong> quando um comando é aceito mas a missão não termina.</li>
+<li><strong>Efeitos colaterais</strong> são avisados: apagar uma tabela, remover uma coluna ou acrescentar uma coluna sem valor padrão.</li>
+<li><strong>Desfazer</strong> (no topo) volta ao estado anterior ao último comando que alterou dados. Ele pede confirmação.</li>
+<li><strong>Limpar saída</strong> pede confirmação e permite restaurar o que foi limpo.</li>
+</ul>
+<h2 id="seu-progresso">Seu progresso</h2>
+<p>O jogo salva tudo automaticamente <strong>no seu navegador</strong>. Nada é enviado para servidores. Em <strong>Progresso &gt; Relatório</strong>, você baixa um relatório em texto para entregar ao professor, se ele pedir.</p>
+<p>Para guardar uma cópia do banco ou explorá-lo fora do jogo, use <strong>Mais &gt; Baixar banco (.sqlite)</strong>; o arquivo abre no DB Browser for SQLite. O jogo ainda não importa esse arquivo de volta, então o progresso fica no navegador em que você jogou.</p></article></main>
+  <footer class="rodape"><div class="conteiner">
+    <div><p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
+    <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p></div>
+    <div><p><a href="../docs/privacidade.html">Privacidade</a></p><p><a href="../docs/acessibilidade.html">Acessibilidade</a></p><p><a href="../docs/como-citar.html">Como citar</a></p><p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p></div>
+  </div></footer>
+</body>
+</html>

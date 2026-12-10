@@ -612,7 +612,7 @@
             colunas: restrita ? [] : this.colunas(o.name).map(c => ({ nome: c.name, tipo: c.type || '', pk: !!c.pk, fk: fkCols.includes(c.name.toLowerCase()), notnull: !!c.notnull })) });
         } else {
           const texto = (o.sql || '').toLowerCase();
-          const usa = nomesTab.filter(t => new RegExp('\\b' + t.toLowerCase() + '\\b').test(texto));
+          const usa = nomesTab.filter(t => new RegExp('\\b(from|join)\\s+["`]?' + t.toLowerCase() + '\\b').test(texto));
           let cols = []; try { cols = this.colunas(o.name).map(c => c.name); } catch (e) { cols = []; }
           visoes.push({ nome: o.name, tipo: 'visão', camada: mundo ? 'mundo' : 'seu', usa, colunas: cols });
         }

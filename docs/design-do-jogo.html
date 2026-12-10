@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documento de design do jogo | Liga SQL</title>
+  <meta name="description" content="Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL.">
+  <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo"><div class="conteiner"><a class="marca" href="../">Liga SQL <small>ensino de Banco de Dados</small></a><nav aria-label="Principal"><a href="../jogar/">Jogar</a><a href="../docs/guia-do-professor.html">Professores</a><a href="../docs/" aria-current="page">Documentação</a><a href="../#versoes">Versões</a><a href="https://github.com/cleoquintiliano/ligasql">GitHub</a></nav></div></header>
+  <main id="conteudo"><article class="doc"><p class="trilha"><a href="../docs/">Documentação</a></p><h1 id="documento-de-design-do-jogo">Documento de design do jogo</h1>
+<p>Este documento descreve as decisões de design da Liga SQL: o que o estudante faz, por que faz e como cada elemento do jogo se relaciona com a aprendizagem de SQL.</p>
+<h2 id="visao">Visão</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gênero</td>
+<td>Simulação de gestão esportiva (gestão de clube de futebol) com mecânica central baseada em linguagem</td>
+</tr>
+<tr>
+<td>Plataforma</td>
+<td>Navegador (computador, tablet e celular), sem instalação e sem conta</td>
+</tr>
+<tr>
+<td>Público</td>
+<td>Estudantes de cursos técnicos de Desenvolvimento de Sistemas e de Informática para Internet; qualquer pessoa iniciante em SQL</td>
+</tr>
+<tr>
+<td>Duração do percurso</td>
+<td>3 a 4 horas para as 28 missões; a temporada continua depois</td>
+</tr>
+<tr>
+<td>Objetivo de aprendizagem</td>
+<td>Aprendizagem inicial das cinco categorias de comandos SQL (DDL, DML, DQL, DCL e TCL)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="principio-central-o-comando-e-a-mecanica">Princípio central: o comando é a mecânica</h2>
+<p>Na Liga SQL não existe botão para contratar, escalar ou mudar a tática. <strong>Toda ação no mundo do jogo é um comando SQL</strong> executado num banco de dados real (SQLite rodando no navegador). Isso tem três consequências de design:</p>
+<ol>
+<li><strong>O conteúdo não é um enfeite do jogo.</strong> Aprender SQL é a única forma de jogar; o jogo não pode ser vencido contornando o conteúdo.</li>
+<li><strong>O banco é o estado do jogo.</strong> Elenco, finanças, partidas e permissões são tabelas e visões que o estudante consulta. O resultado de uma decisão aparece no próprio banco.</li>
+<li><strong>O erro faz parte do jogo.</strong> Mensagens do banco (com os códigos do MySQL) explicam a regra violada; restrições de integridade e permissões funcionam como regras do mundo.</li>
+</ol>
+<h2 id="ciclo-de-jogo">Ciclo de jogo</h2>
+<pre><code>situação da missão → previsão → comando SQL → resposta do banco → efeito no clube → nova situação
+</code></pre>
+<p>No ciclo maior, cada rodada da temporada gera dados novos (partidas, eventos, finanças), que alimentam as consultas das missões de DQL e as decisões do clube.</p>
+<h2 id="narrativa-e-mundo">Narrativa e mundo</h2>
+<ul>
+<li><strong>Premissa:</strong> o estudante funda um clube e precisa registrá-lo na federação. O estatuto da federação exige uma estrutura de tabelas com restrições; o registro só é aprovado quando o banco cumpre o estatuto.</li>
+<li><strong>Mundo:</strong> 8 clubes (o do estudante e 7 controlados pelo computador), cidades reais com altitude e população, jogadores com atributos, partidas simuladas minuto a minuto.</li>
+<li><strong>Regras do mundo como permissões:</strong> as tabelas do mundo são somente leitura. O estudante age por visões (<code>v_meu_clube</code>, <code>v_meu_elenco</code>, <code>v_contratacoes</code>). Tentar <code>UPDATE jogadores SET finalizacao = 99;</code> recebe o erro 1142, como num servidor real.</li>
+<li><strong>LGPD no enredo:</strong> a tabela <code>lesoes</code> guarda dado de saúde e não pode ser lida pelo técnico, que usa <code>v_disponibilidade</code>.</li>
+</ul>
+<h2 id="elementos-de-jogo-e-sua-funcao-pedagogica">Elementos de jogo e sua função pedagógica</h2>
+<table>
+<thead>
+<tr>
+<th>Elemento</th>
+<th>Como funciona</th>
+<th>Função pedagógica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Missões em módulos</td>
+<td>Cinco módulos na ordem DDL, DML, DQL, DCL, TCL, mais um diagnóstico</td>
+<td>Sequência do simples ao complexo; a categoria fica sempre visível</td>
+</tr>
+<tr>
+<td>Situação, conceito e desafio</td>
+<td>Toda missão tem um problema do clube, a explicação do conceito e o que fazer</td>
+<td>Contexto significativo antes da sintaxe</td>
+</tr>
+<tr>
+<td>Previsão</td>
+<td>Antes de executar, o estudante prevê o resultado</td>
+<td>Revela concepções equivocadas e prepara a interpretação do resultado</td>
+</tr>
+<tr>
+<td>Lista "O que a missão pede"</td>
+<td>Itens conferidos no banco a cada comando</td>
+<td>Feedback imediato e específico; evita falha silenciosa</td>
+</tr>
+<tr>
+<td>Dicas em três níveis</td>
+<td>Pista, modelo com lacunas e exemplo completo, só quando pedidas</td>
+<td>Apoio que pode ser retirado aos poucos; o uso fica registrado</td>
+</tr>
+<tr>
+<td>Mensagens de erro e efeitos colaterais</td>
+<td>Códigos do MySQL e avisos de dados perdidos ou preenchidos com NULL</td>
+<td>O erro vira explicação da regra</td>
+</tr>
+<tr>
+<td>Desfazer</td>
+<td>Volta ao estado anterior, com confirmação</td>
+<td>Segurança para experimentar</td>
+</tr>
+<tr>
+<td>Conquistas</td>
+<td>Ligadas a conceitos (integridade, transação, menor privilégio)</td>
+<td>Reconhecimento do aprendizado, sem ranking nem comparação</td>
+</tr>
+<tr>
+<td>Reflexão por módulo</td>
+<td>Duas perguntas ao concluir o módulo</td>
+<td>Metacognição; material para o professor</td>
+</tr>
+<tr>
+<td>Diagrama EER</td>
+<td>Banco inteiro em camadas, atualizado a cada comando</td>
+<td>Liga o comando escrito ao modelo do banco</td>
+</tr>
+<tr>
+<td>Coordenador técnico</td>
+<td>Análises e recomendações que mostram a consulta SQL usada</td>
+<td>Modelagem de especialista: mostra como um profissional pergunta aos dados</td>
+</tr>
+<tr>
+<td>Partida animada</td>
+<td>Simulação visual dos jogos</td>
+<td>Motivação e dados novos para consultar</td>
+</tr>
+</tbody>
+</table>
+<h2 id="progressao-e-dificuldade">Progressão e dificuldade</h2>
+<ul>
+<li><strong>Diagnóstico</strong> (módulo 0): sem nota; mostra ao estudante e ao professor o que revisar.</li>
+<li><strong>Bloqueio por módulo:</strong> uma missão só conclui quando os módulos anteriores estão completos, para manter a ordem das categorias.</li>
+<li><strong>Consultas de apoio:</strong> nas primeiras missões de DML, o jogo oferece consultas prontas, porque DQL só é estudada no módulo 3.</li>
+<li><strong>Profundidade:</strong> a taxonomia revisada de Bloom (ANDERSON; KRATHWOHL, 2001) orienta os níveis: lembrar e compreender no diagnóstico e nas previsões; aplicar nos desafios; analisar nas missões de agregação, junção e na leitura do coordenador técnico.</li>
+</ul>
+<h2 id="o-que-o-jogo-evita-de-proposito">O que o jogo evita, de propósito</h2>
+<ul>
+<li><strong>Ranking entre estudantes:</strong> pode desmotivar quem está começando.</li>
+<li><strong>Pontos por velocidade:</strong> o objetivo é entender, não digitar rápido.</li>
+<li><strong>Botões que fazem o trabalho do SQL:</strong> o coordenador técnico recomenda, mas quem executa é o estudante.</li>
+<li><strong>Coleta de dados:</strong> tudo fica no navegador (veja <a href="privacidade.html">Privacidade</a>).</li>
+</ul>
+<h2 id="trabalhos-relacionados">Trabalhos relacionados</h2>
+<p>O SQLand (MENEZES et al., 2024) é um jogo educacional brasileiro para ensino de SQL avaliado com estudantes, em que o jogador monta comandos por cliques e vê o SQL gerado. A Liga SQL se diferencia por exigir a escrita do SQL, por cobrir também DCL e TCL e por tratar proteção de dados (LGPD) como parte das regras do mundo. A organização em cinco sublinguagens também é adotada por Menezes et al. (2024).</p>
+<h2 id="referencias">Referências</h2>
+<p>ANDERSON, L. W.; KRATHWOHL, D. R. (ed.). <strong>A taxonomy for learning, teaching, and assessing</strong>: a revision of Bloom's taxonomy of educational objectives. New York: Longman, 2001.</p>
+<p>MENEZES, G. J. de; HATHERLY, R. M.; OLIVEIRA, E. G. de; CLASSE, T. M. de. SQLand: aprendendo SQL com suporte de um jogo digital educacional. <strong>RENOTE: Revista Novas Tecnologias na Educação</strong>, Porto Alegre, v. 22, n. 1, p. 426-435, jul. 2024.</p></article></main>
+  <footer class="rodape"><div class="conteiner">
+    <div><p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
+    <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p></div>
+    <div><p><a href="../docs/privacidade.html">Privacidade</a></p><p><a href="../docs/acessibilidade.html">Acessibilidade</a></p><p><a href="../docs/como-citar.html">Como citar</a></p><p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p></div>
+  </div></footer>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arquitetura técnica | Liga SQL</title>
+  <meta name="description" content="Liga SQL: jogo educacional para o ensino de Banco de Dados e SQL.">
+  <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo"><div class="conteiner"><a class="marca" href="../">Liga SQL <small>ensino de Banco de Dados</small></a><nav aria-label="Principal"><a href="../jogar/">Jogar</a><a href="../docs/guia-do-professor.html">Professores</a><a href="../docs/" aria-current="page">Documentação</a><a href="../#versoes">Versões</a><a href="https://github.com/cleoquintiliano/ligasql">GitHub</a></nav></div></header>
+  <main id="conteudo"><article class="doc"><p class="trilha"><a href="../docs/">Documentação</a></p><h1 id="arquitetura-tecnica">Arquitetura técnica</h1>
+<p>A Liga SQL é uma aplicação web estática: HTML, CSS e JavaScript, sem servidor, sem framework e sem etapa de compilação. Tudo roda no navegador do estudante.</p>
+<h2 id="componentes">Componentes</h2>
+<table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Responsabilidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>index.html</code></td>
+<td>Estrutura da tela: missões, terminal, painel em quatro seções e janelas de diálogo</td>
+</tr>
+<tr>
+<td><code>css/style.css</code></td>
+<td>Identidade visual, layout responsivo, divisórias ajustáveis</td>
+</tr>
+<tr>
+<td><code>js/vendor/sql-wasm.js</code> e <code>.wasm</code></td>
+<td><a href="https://github.com/sql-js/sql.js">sql.js</a>: o SQLite compilado para WebAssembly</td>
+</tr>
+<tr>
+<td><code>js/vendor/terra.js</code></td>
+<td>Contornos dos continentes para o mapa (Natural Earth, domínio público, via world-atlas)</td>
+</tr>
+<tr>
+<td><code>js/dados.js</code></td>
+<td>Dados do mundo: cidades, nomes, clubes controlados pelo computador</td>
+</tr>
+<tr>
+<td><code>js/motor.js</code></td>
+<td>Simulação das partidas minuto a minuto (atributos, tática, cansaço, moral, mando, altitude)</td>
+</tr>
+<tr>
+<td><code>js/jogo.js</code></td>
+<td>Núcleo: cria o banco, traduz MySQL para SQLite, simula permissões e transações, temporada e finanças</td>
+</tr>
+<tr>
+<td><code>js/guia.js</code></td>
+<td>Guia de comandos: categorias, definições, sintaxe, erros comuns e referências</td>
+</tr>
+<tr>
+<td><code>js/missoes.js</code></td>
+<td>As 28 missões, os requisitos de cada uma e as dicas</td>
+</tr>
+<tr>
+<td><code>js/coordenador.js</code></td>
+<td>Coordenador técnico: análises e recomendações, sempre com a consulta SQL usada</td>
+</tr>
+<tr>
+<td><code>js/ui.js</code></td>
+<td>Interface: terminal, painel, diagrama EER, animação da partida, diário e relatório</td>
+</tr>
+<tr>
+<td><code>guia.html</code></td>
+<td>Guia de comandos para imprimir</td>
+</tr>
+</tbody>
+</table>
+<h2 id="fluxo-de-um-comando">Fluxo de um comando</h2>
+<pre><code>texto digitado → divisão em comandos → classificação (DDL, DML, DQL, DCL, TCL)
+  → comandos do jogo interceptados (HELP, DCL, TCL, visões especiais)
+  → verificação de permissão → tradução MySQL→SQLite → execução no SQLite
+  → resultado, avisos de efeito colateral → atualização das missões e do painel
+</code></pre>
+<h2 id="traducao-de-mysql-para-sqlite">Tradução de MySQL para SQLite</h2>
+<p>O estudante escreve SQL no dialeto do MySQL, que é o usado nos cursos. O jogo adapta o que o SQLite não entende: <code>AUTO_INCREMENT</code>, <code>ENUM</code>, <code>ENGINE=InnoDB</code>, <code>SHOW TABLES</code>, <code>SHOW DATABASES</code>, <code>DESCRIBE</code>, <code>CREATE DATABASE</code>, <code>USE</code>, <code>START TRANSACTION</code>, entre outros.</p>
+<p>Comandos do MySQL sem equivalente no SQLite, como <code>ALTER TABLE ... MODIFY</code>, recebem uma mensagem que explica a diferença e indica o comando possível.</p>
+<h2 id="permissoes-e-dcl-simulados">Permissões e DCL simulados</h2>
+<p>O SQLite não tem usuários nem privilégios. O jogo simula:</p>
+<ul>
+<li><strong>tabelas do mundo somente leitura:</strong> <code>INSERT</code>, <code>UPDATE</code> e <code>DELETE</code> nelas recebem o erro 1142;</li>
+<li><strong>ações por visões:</strong> gatilhos <code>INSTEAD OF</code> nas visões (<code>v_contratacoes</code>, <code>v_meu_elenco</code>, <code>v_meu_clube</code>, <code>v_minha_escalacao</code>) aplicam as regras do jogo;</li>
+<li><strong>DCL:</strong> <code>CREATE USER</code>, <code>DROP USER</code>, <code>GRANT</code>, <code>REVOKE</code> e <code>SHOW GRANTS</code> são interpretados pelo jogo e registrados em tabelas internas; a visão <code>v_permissoes</code> mostra o resultado. A tabela <code>lesoes</code> não pode ser concedida (dado sensível).</li>
+</ul>
+<h2 id="transacoes">Transações</h2>
+<p><code>START TRANSACTION</code>, <code>COMMIT</code>, <code>ROLLBACK</code> e <code>SAVEPOINT</code> usam transações reais do SQLite. Como no MySQL, comandos DDL e DCL fazem <em>commit</em> implícito de uma transação aberta. Enquanto há transação aberta, salvar, desfazer e jogar a rodada ficam bloqueados.</p>
+<h2 id="armazenamento">Armazenamento</h2>
+<p>O banco é exportado e guardado no <code>localStorage</code> do navegador a cada comando, junto com o diário do estudante. Nada é enviado para servidores. Versões antigas publicadas em <code>versoes/</code> usam chaves de armazenamento próprias, para não misturar o progresso com a versão atual.</p>
+<h2 id="limitacoes-conhecidas">Limitações conhecidas</h2>
+<ul>
+<li>Não há modo multijogador nem servidor MySQL; o mundo tem um jogador e 7 clubes do computador.</li>
+<li>O jogo não importa de volta o arquivo <code>.sqlite</code> baixado.</li>
+<li>Algumas funções e sintaxes específicas do MySQL não existem no SQLite.</li>
+<li>O progresso depende do navegador: limpar os dados do site apaga o jogo.</li>
+</ul>
+<h2 id="rodar-localmente">Rodar localmente</h2>
+<p>O jogo precisa ser servido por HTTP (o WebAssembly não carrega de <code>file://</code>):</p>
+<pre><code>cd jogar
+python3 -m http.server 8000
+</code></pre>
+<p>Depois abra <code>http://localhost:8000</code>.</p>
+<h2 id="testes">Testes</h2>
+<p>O repositório de desenvolvimento usa um teste de ponta a ponta em Node.js que joga as 28 missões, três temporadas e confere permissões, transações, requisitos, efeitos colaterais e o coordenador técnico.</p></article></main>
+  <footer class="rodape"><div class="conteiner">
+    <div><p><strong style="color:#fff">Liga SQL</strong>, produto educacional de Cléo Quintiliano F. de Brito, desenvolvido no Mestrado Profissional em Ensino de Computação (ProfComp), Universidade Estadual do Norte do Paraná (UENP).</p>
+    <p>Licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>. Componentes de terceiros mantêm as próprias licenças (<a href="https://github.com/cleoquintiliano/ligasql/blob/main/TERCEIROS.md">TERCEIROS.md</a>).</p></div>
+    <div><p><a href="../docs/privacidade.html">Privacidade</a></p><p><a href="../docs/acessibilidade.html">Acessibilidade</a></p><p><a href="../docs/como-citar.html">Como citar</a></p><p><a href="https://github.com/cleoquintiliano/ligasql">Código no GitHub</a></p></div>
+  </div></footer>
+</body>
+</html>
