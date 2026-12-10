@@ -1,10 +1,23 @@
-# Liga SQL: gestão de clubes com SQL (v0.5.1)
+# Liga SQL: gestão de clubes com SQL (v0.7.0)
 
 Autor: Cléo Quintiliano F. de Brito
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
 Esta versão roda inteira no navegador e pode ser publicada no GitHub Pages. Público-alvo: estudantes dos cursos técnicos em Desenvolvimento de Sistemas e em Informática para Internet.
+
+## Novidades da versão 0.7.0
+
+(Não houve versão 0.6: a numeração saltou de 0.5.1 para 0.7.0 por decisão do autor.)
+
+* **Painel reorganizado em quatro seções**, agrupadas pelo que o estudante quer fazer, cada uma com seus itens:
+  * Clube: Resumo, Coordenador, Finanças (o extrato completo agora é uma página) e Mundo (mapa);
+  * Partida: Ao vivo, Calendário e Classificação (completa, com V, E, D, GP e GC);
+  * Banco de dados: Diagrama, Tabelas e visões, Guia de comandos;
+  * Progresso: Diário, Conquistas e Relatório (com as reflexões registradas).
+  Itens que dependem do clube registrado aparecem esmaecidos, com um aviso, até o registro. Um ponto vermelho indica novidade na seção (conquista, tabela nova). Setas do teclado navegam entre seções e itens. Em telas estreitas, as seções viram uma barra fixa na parte de baixo.
+* **Cabeçalho mais limpo**: Desfazer continua visível; Baixar banco, Sobre e Recomeçar ficam no menu Mais, com Recomeçar separado e em vermelho.
+* **Diagrama com o banco inteiro**, em camadas: seu banco (azul), mundo do jogo (verde), acesso restrito (lesoes, com cadeado e sem colunas, por ser dado de saúde) e visões (roxo, opcional, com linhas pontilhadas até as tabelas que leem). Tabelas internas do motor continuam ocultas. Todas as chaves estrangeiras aparecem, inclusive entre tabelas do mundo. O cabeçalho de cada tabela mostra quantas linhas ela tem agora, e tabelas e colunas novas ganham destaque e o selo "novo". No painel aparece uma miniatura com o resumo; o diagrama completo abre em tela cheia, com filtros por camada, zoom, arrastar o fundo e arrastar as tabelas.
 
 ## Novidades da versão 0.5.1
 

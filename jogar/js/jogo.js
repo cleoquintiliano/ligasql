@@ -594,6 +594,35 @@
       return this.q("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_%' ESCAPE '\\'").map(x => x.name).filter(n => !TABELAS_MUNDO.includes(n));
     }
 
+    // ---- v0.7: banco inteiro visível ao estudante, em camadas (para o diagrama EER) ----
+    diagramaCompleto() {
+      const INTERNAS = ['_jogo', '_potencial', '_usuarios', '_privilegios'];
+      const objs = this.q("SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_%' ESCAPE '\\' ORDER BY name");
+      const tabelas = [], visoes = [];
+      const nomesTab = objs.filter(o => o.type === 'table' && !INTERNAS.includes(o.name)).map(o => o.name);
+      for (const o of objs) {
+        if (INTERNAS.includes(o.name)) continue;
+        const mundo = TABELAS_MUNDO.includes(o.name) || VISOES.includes(o.name);
+        if (o.type === 'table') {
+          const restrita = o.name === 'lesoes';
+          const fks = this.q(`PRAGMA foreign_key_list("${o.name}")`).map(f => ({ de: o.name, coluna: f.from, para: f.table, colunaPara: f.to || 'id' }));
+          const fkCols = fks.map(f => f.coluna.toLowerCase());
+          let linhas = null; if (!restrita) { try { linhas = this.q1(`SELECT COUNT(*) AS n FROM "${o.name}"`).n; } catch (e) { linhas = null; } }
+          tabelas.push({ nome: o.name, tipo: 'tabela', camada: restrita ? 'restrita' : mundo ? 'mundo' : 'seu', linhas, fks,
+            colunas: restrita ? [] : this.colunas(o.name).map(c => ({ nome: c.name, tipo: c.type || '', pk: !!c.pk, fk: fkCols.includes(c.name.toLowerCase()), notnull: !!c.notnull })) });
+        } else {
+          const texto = (o.sql || '').toLowerCase();
+          const usa = nomesTab.filter(t => new RegExp('\\b' + t.toLowerCase() + '\\b').test(texto));
+          let cols = []; try { cols = this.colunas(o.name).map(c => c.name); } catch (e) { cols = []; }
+          visoes.push({ nome: o.name, tipo: 'visão', camada: mundo ? 'mundo' : 'seu', usa, colunas: cols });
+        }
+      }
+      const existe = new Set(tabelas.map(t => t.nome.toLowerCase()));
+      const ligacoes = tabelas.flatMap(t => t.fks).filter(l => existe.has(l.para.toLowerCase()))
+        .map(l => Object.assign(l, { para: tabelas.find(t => t.nome.toLowerCase() === l.para.toLowerCase()).nome }));
+      return { tabelas, visoes, ligacoes };
+    }
+
     // ---- v0.5: tabelas do aluno e relacionamentos (para o diagrama) ----
     relacionamentos() {
       const minhas = this.tabelasDoAluno().sort();

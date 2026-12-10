@@ -2,6 +2,19 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.7.0] - 2026-12-09
+
+**Painel em quatro seções e diagrama do banco inteiro.** O painel é reorganizado em Clube, Partida, Banco de dados e Progresso, e o diagrama passa a mostrar todo o banco em camadas, acompanhando o jogo. Não houve versão 0.6.
+
+- Painel em quatro seções com itens: Clube (Resumo, Coordenador, Finanças, Mundo), Partida (Ao vivo, Calendário, Classificação), Banco de dados (Diagrama, Tabelas e visões, Guia de comandos) e Progresso (Diário, Conquistas, Relatório).
+- Cabeçalho com Desfazer e menu Mais (Baixar banco, Sobre, Recomeçar).
+- Diagrama com o banco inteiro em camadas (seu banco, mundo do jogo, acesso restrito, visões), contagem de linhas e destaque do que é novo.
+- Diagrama completo em tela cheia com filtros, zoom e arrastar.
+- Barra de seções fixa embaixo em telas estreitas.
+- A numeração salta de 0.5.1 para 0.7.0 por decisão do autor.
+
+> Não existe versão 0.6: a numeração saltou de 0.5.1 para 0.7.0 por decisão do autor.
+
 ## [0.5.1] - 2026-12-09
 
 **Coordenador técnico, extrato completo e partida animada.** Chega o Coordenador técnico, o diagrama ganha o estilo do MySQL Workbench, o terminal fica ajustável e a partida ganha movimentação individual.
@@ -80,6 +93,7 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.7.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.7.0
 [0.5.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.5.1
 [0.5.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.5.0
 [0.4.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.1

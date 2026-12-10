@@ -71,7 +71,7 @@
 
   // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
   const CHAVE_DIARIO = 'liga-sql-diario-v4';
-  const VERSAO = '0.5.1';
+  const VERSAO = '0.7.0';
   const NOME_CAT = { UTIL: 'utilitário', CALL: 'procedimento' };
   const SIGNIFICADO_ERRO = {
     1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
@@ -118,7 +118,7 @@
     diario.conquistas[id] = agora();
     const c = CONQUISTAS.find(x => x.id === id);
     adicionarBloco(null, `<p class="msg conquista">Conquista desbloqueada: ${esc(c.nome)}. ${esc(c.desc)}</p>`);
-    $('aba-diario').classList.add('alerta');
+    marcarNovo('progresso', 'conquistas');
   }
 
   function registrarExecucao(texto, resultados, emPartida) {
@@ -184,6 +184,7 @@
     salvar();
     atualizarTudo();
     anunciarLigacoes();
+    atualizarNovidadesEER();
     avisarFalta(texto, resultados, atualAntes);
     if (eventos.includes('partida')) iniciarAnimacao();
   }
@@ -421,11 +422,15 @@
       <ul class="lista-simples">${MISSOES.filter(m => m.diagnostico).map(m => { const r = diario.missoes[m.id]; return `<li>${esc(m.prereq)} ${esc(m.titulo)}: ${!r || !r.previsao ? 'não respondido' : r.previsao.correta ? 'correto' : 'revisar'}</li>`; }).join('')}</ul>
       <h3 class="subtitulo">Erros que viraram aprendizado</h3>
       ${erros.length ? `<table class="tabela-painel"><thead><tr><th>Erro</th><th>Significado</th><th class="num">Vezes</th></tr></thead><tbody>${erros.map(([c, n]) => `<tr><td>${esc(c)}</td><td>${esc(SIGNIFICADO_ERRO[c] || 'outro')}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="nota">Nenhum erro ainda. Errar faz parte: cada mensagem do banco explica uma regra.</p>'}
-      <h3 class="subtitulo">Conquistas</h3>
-      <ul class="conquistas">${CONQUISTAS.map(c => `<li class="${diario.conquistas[c.id] ? 'tem' : ''}"><strong>${esc(c.nome)}</strong><span>${esc(c.desc)}</span></li>`).join('')}</ul>
-      <h3 class="subtitulo">Relatório para o professor</h3>
+      `;
+    const nConq = CONQUISTAS.filter(c => diario.conquistas[c.id]).length;
+    $('painel-conquistas').innerHTML = `<h3 class="subtitulo primeiro">Conquistas</h3><p class="nota">${nConq} de ${CONQUISTAS.length} desbloqueadas.</p>
+      <ul class="conquistas">${CONQUISTAS.map(c => `<li class="${diario.conquistas[c.id] ? 'tem' : ''}"><strong>${esc(c.nome)}</strong><span>${esc(c.desc)}</span></li>`).join('')}</ul>`;
+    $('painel-relatorio').innerHTML = `<h3 class="subtitulo primeiro">Relatório para o professor</h3>
       <p class="nota">O relatório reúne missões, tempos, dicas, previsões, erros, conquistas, reflexões e o registro de comandos. Ele fica só neste navegador até você baixar ou copiar.</p>
-      <div class="m-botoes"><button type="button" class="primario" id="btnRelatorio">Baixar relatório (.txt)</button><button type="button" class="botao-claro" id="btnCopiarRelatorio">Copiar relatório</button></div>`;
+      <div class="m-botoes"><button type="button" class="primario" id="btnRelatorio">Baixar relatório (.txt)</button><button type="button" class="botao-claro" id="btnCopiarRelatorio">Copiar relatório</button></div>
+      <h3 class="subtitulo">Reflexões registradas</h3>
+      ${CAPITULOS.filter(c => diario.reflexoes[c.id]).map(c => `<p><strong>${esc(c.titulo)}.</strong> ${esc(diario.reflexoes[c.id])}</p>`).join('') || '<p class="nota">Nenhuma reflexão ainda. Ela aparece no fim de cada módulo de missões.</p>'}`;
     $('btnIdent').addEventListener('click', abrirIdentificacao);
     $('btnRelatorio').addEventListener('click', () => {
       const blob = new Blob([gerarRelatorio()], { type: 'text/plain;charset=utf-8' });
@@ -522,16 +527,17 @@
         <div><dt>Tática</dt><dd>${esc(c.tatica)}</dd></div>
       </dl>
       <p class="nota">${r.proximo ? `Próximo jogo, rodada ${r.proximo.rodada}: ${esc(r.proximo.mandante)} x ${esc(r.proximo.visitante)}. Clique em <button type="button" class="primario" data-acao="jogar">Jogar a próxima rodada</button>` : ''}</p>
-      <h3 class="subtitulo">Classificação</h3>
-      <table class="tabela-painel"><thead><tr><th class="num">#</th><th>Clube</th><th class="num">Pts</th><th class="num">J</th><th class="num">SG</th></tr></thead><tbody>${cls}</tbody></table>
+      ${(() => { const i = r.classificacao.findIndex(l => l.sigla === c.sigla); return i >= 0 ? `<p class="nota">Posição na liga: <strong>${i + 1}º de ${r.classificacao.length}</strong>, ${r.classificacao[i].pontos} pontos. <button type="button" class="botao-link" data-ir="classificacao">Ver a classificação</button></p>` : ''; })()}
       <h3 class="subtitulo">Últimos lançamentos</h3>
       <table class="tabela-painel"><tbody>${lanc}</tbody></table>
-      <p class="nota" style="margin-top:8px"><button type="button" class="botao-claro" data-acao="extrato">Ver o extrato completo</button> Todo o histórico financeiro, com filtros e totais, para embasar as próximas decisões.</p>`;
+      <p class="nota" style="margin-top:8px"><button type="button" class="botao-claro" data-ir="financas">Ver todas as finanças</button> Todo o histórico, com filtros e totais, para embasar as próximas decisões.</p>`;
   }
 
   // ---------- v0.5.1: extrato completo ----------
   const filtroExtrato = { temporada: '', tipo: '' };
   function renderExtrato() {
+    const alvo = $('painel-financas'); if (!alvo) return;
+    if (jogo.metaNum('registrado') !== 1) { alvo.innerHTML = '<p class="nota bloqueio">As finanças aparecem depois que o clube for registrado na federação (Módulo 2).</p>'; return; }
     const todos = jogo.q('SELECT id, temporada, rodada, tipo, valor, descricao FROM v_extrato');
     let acum = 0; for (const l of todos) { acum += l.valor; l.saldo = acum; }
     const temporadas = [...new Set(todos.map(l => l.temporada))];
@@ -544,7 +550,7 @@
     const sqlLista = `SELECT temporada, rodada, tipo, valor, descricao\nFROM v_extrato${where}\nORDER BY id;`;
     const sqlResumo = `SELECT tipo, COUNT(*) AS lancamentos, SUM(valor) AS total\nFROM v_extrato${where}\nGROUP BY tipo\nORDER BY total;`;
     const opt = (v, rot, atual) => `<option value="${esc(String(v))}"${String(atual) === String(v) ? ' selected' : ''}>${esc(rot)}</option>`;
-    $('extratoCorpo').innerHTML = `
+    alvo.innerHTML = `<h3 class="subtitulo primeiro">Finanças do clube</h3>
       <div class="ext-filtros">
         <label>Temporada <select id="extTemp">${opt('', 'todas', filtroExtrato.temporada)}${temporadas.map(t => opt(t, String(t), filtroExtrato.temporada)).join('')}</select></label>
         <label>Tipo <select id="extTipo">${opt('', 'todos', filtroExtrato.tipo)}${tipos.map(t => opt(t, t, filtroExtrato.tipo)).join('')}</select></label>
@@ -575,15 +581,14 @@
     $('extTipo').addEventListener('change', e => { filtroExtrato.tipo = e.target.value; renderExtrato(); $('extTipo').focus(); });
   }
   document.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-acao="extrato"],[data-acao="ext-sql"]'); if (!b) return;
-    if (b.dataset.acao === 'extrato') { renderExtrato(); $('dlgExtrato').showModal(); return; }
-    $('dlgExtrato').close(); $('sql').value = b.dataset.sql; $('sql').focus();
+    const b = ev.target.closest('[data-acao="ext-sql"]'); if (!b) return;
+    $('sql').value = b.dataset.sql; $('sql').focus();
   });
 
   // ---------- v0.5: diagrama das tabelas do estudante ----------
   const chaveLig = l => `${l.de}.${l.coluna}>${l.para}.${l.colunaPara}`;
   let ligacoesConhecidas = null, ligacoesNovas = new Set();
-  function sincronizarLigacoes() { try { ligacoesConhecidas = new Set(jogo.relacionamentos().ligacoes.map(chaveLig)); ligacoesNovas = new Set(); } catch (e) { ligacoesConhecidas = new Set(); } }
+  function sincronizarLigacoes() { instantaneoEER = null; novidadesEER = { tabelas: new Set(), colunas: new Set() }; try { atualizarNovidadesEER(); } catch (e) { /* ainda sem banco */ } try { ligacoesConhecidas = new Set(jogo.relacionamentos().ligacoes.map(chaveLig)); ligacoesNovas = new Set(); } catch (e) { ligacoesConhecidas = new Set(); } }
   function anunciarLigacoes() {
     const atuais = jogo.relacionamentos().ligacoes;
     const chaves = new Set(atuais.map(chaveLig));
@@ -601,154 +606,234 @@
   document.addEventListener('click', ev => {
     const b = ev.target.closest('[data-acao="ver-diagrama"]');
     if (!b) return;
-    mostrarAba('tabelas');
-    const d = $('diagrama'); if (d) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    mostrarAba('diagrama');
   });
 
-  // v0.5.1: diagrama no estilo do MySQL Workbench (modelo EER): cabeçalho colorido, ícones de chave
-  // e losangos nas colunas, seção Indexes, linhas ortogonais com notação pé de galinha, tabelas que
-  // podem ser arrastadas (as posições ficam salvas no navegador).
+  // v0.7: diagrama EER no estilo do MySQL Workbench com o banco inteiro visível ao estudante,
+  // em camadas (seu banco, mundo do jogo, acesso restrito e visões). Ele é redesenhado a cada
+  // comando: mostra quantas linhas cada tabela tem agora e destaca tabelas e colunas novas.
   const CHAVE_EER = 'liga-sql-eer';
   let posEER = {};
   try { posEER = JSON.parse(localStorage.getItem(CHAVE_EER)) || {}; } catch (e) { posEER = {}; }
+  const filtroEER = { seu: true, mundo: true, visoes: false };
+  const vistaEER = { z: 0.85, tx: 0, ty: 0, ajustada: false };
+  let instantaneoEER = null, novidadesEER = { tabelas: new Set(), colunas: new Set() };
   const medidor = document.createElement('canvas').getContext('2d');
   function larguraTexto(t, fonte) { medidor.font = fonte; return medidor.measureText(t).width; }
-  const tipoWB = (t, mundo) => { let x = String(t || '').toUpperCase(); if (!mundo && x === 'INTEGER') x = 'INT'; return x || 'TEXT'; };
+  const tipoWB = (t, camada) => { let x = String(t || '').toUpperCase(); if (camada === 'seu' && x === 'INTEGER') x = 'INT'; return x || 'TEXT'; };
+  const fmtLinhas = n => n == null ? '' : `${n.toLocaleString('pt-BR')} ${n === 1 ? 'linha' : 'linhas'}`;
 
-  function layoutEER(tabelas, ligacoes) {
+  // Compara o banco de agora com o do comando anterior para destacar o que é novo.
+  function atualizarNovidadesEER() {
+    const d = jogo.diagramaCompleto();
+    const atual = {}; for (const t of [...d.tabelas, ...d.visoes]) atual[t.nome] = new Set((t.colunas || []).map(c => typeof c === 'string' ? c : c.nome));
+    if (instantaneoEER) {
+      const tabs = new Set(), cols = new Set();
+      for (const [n, cs] of Object.entries(atual)) {
+        if (!instantaneoEER[n]) tabs.add(n);
+        else for (const c of cs) if (!instantaneoEER[n].has(c)) cols.add(n + '.' + c);
+      }
+      novidadesEER = { tabelas: tabs, colunas: cols };
+      if ((tabs.size || cols.size) && secaoAtual() !== 'banco') marcarNovo('banco', 'diagrama');
+    }
+    instantaneoEER = atual;
+  }
+
+  function dadosEER() {
+    const d = jogo.diagramaCompleto();
+    const tabelas = d.tabelas.filter(t => (t.camada === 'seu' && filtroEER.seu) || (t.camada !== 'seu' && filtroEER.mundo));
+    const nomes = new Set(tabelas.map(t => t.nome));
+    const visoes = filtroEER.visoes ? d.visoes.filter(v => (v.camada === 'seu' ? filtroEER.seu : filtroEER.mundo)) : [];
+    const ligacoes = d.ligacoes.filter(l => nomes.has(l.de) && nomes.has(l.para));
+    return { todas: d, tabelas, visoes, ligacoes, usos: visoes.flatMap(v => v.usa.filter(t => nomes.has(t)).map(t => ({ visao: v.nome, tabela: t }))) };
+  }
+
+  function layoutEER(dados) {
     const prof = {}; const visit = (t, pilha = new Set()) => {
       if (prof[t] !== undefined) return prof[t];
       if (pilha.has(t)) return 0; pilha.add(t);
-      const refs = ligacoes.filter(l => l.de === t && l.para !== t).map(l => visit(l.para, pilha) + 1);
+      const refs = dados.ligacoes.filter(l => l.de === t && l.para !== t).map(l => visit(l.para, pilha) + 1);
       return (prof[t] = refs.length ? Math.max(...refs) : 0);
     };
-    tabelas.forEach(t => visit(t.nome));
+    dados.tabelas.forEach(t => visit(t.nome));
     const FONTE = '12px Barlow, system-ui, sans-serif', FONTE_B = '600 12.5px Barlow, system-ui, sans-serif';
     const LH = 18, CAB = 26, IDX = 20;
     const caixas = {};
-    const colunasX = {};
-    for (const t of tabelas) {
-      const mundo = t.dono === 'mundo';
-      const w = Math.max(150, larguraTexto(t.nome, FONTE_B) + 48, ...t.colunas.map(c => larguraTexto(`${c.nome} ${tipoWB(c.tipo, mundo)}`, FONTE) + 44));
-      caixas[t.nome] = { t, w: Math.ceil(w), h: CAB + LH * t.colunas.length + 6 + IDX, mundo };
+    for (const t of dados.tabelas) {
+      const w = Math.max(t.camada === 'restrita' ? 250 : 170, larguraTexto(t.nome, FONTE_B) + larguraTexto(fmtLinhas(t.linhas), '11px Barlow') + 64,
+        ...t.colunas.map(c => larguraTexto(`${c.nome} ${tipoWB(c.tipo, t.camada)}`, FONTE) + 44));
+      const corpo = t.camada === 'restrita' ? 2 * LH : LH * t.colunas.length;
+      caixas[t.nome] = { t, w: Math.ceil(w), h: CAB + corpo + 6 + IDX };
     }
-    const niveis = [...new Set(Object.values(prof))].sort((x, y) => x - y);
-    let x = 24;
+    const maxProf = Math.max(0, ...Object.values(prof));
+    for (const v of dados.visoes) {
+      const w = Math.max(160, larguraTexto(v.nome, FONTE_B) + 40);
+      caixas[v.nome] = { t: Object.assign({ visao: true }, v), w: Math.ceil(w), h: CAB + 22 };
+      prof[v.nome] = maxProf + 1;
+    }
+    // Colunas por profundidade: tabelas referenciadas à esquerda, dependentes à direita, visões no fim.
+    const ordemCamada = { seu: 0, mundo: 1, restrita: 2 };
+    const niveis = [...new Set(Object.values(prof))].sort((a, b) => a - b);
+    let x = 30;
     for (const n of niveis) {
-      const doNivel = tabelas.filter(t => prof[t.nome] === n);
-      let y = 24, larg = 0;
-      for (const t of doNivel) { const c = caixas[t.nome]; c.ax = x; c.ay = y; y += c.h + 36; larg = Math.max(larg, c.w); }
-      colunasX[n] = x; x += larg + 90;
+      const doNivel = Object.values(caixas).filter(c => prof[c.t.nome] === n)
+        .sort((a, b) => (ordemCamada[a.t.camada] - ordemCamada[b.t.camada]) || a.t.nome.localeCompare(b.t.nome));
+      let y = 30, larg = 0;
+      for (const c of doNivel) { c.ax = x; c.ay = y; y += c.h + (c.t.visao ? 14 : 34); larg = Math.max(larg, c.w); }
+      x += larg + 100;
     }
     for (const c of Object.values(caixas)) { const sv = posEER[c.t.nome]; c.x = sv ? sv.x : c.ax; c.y = sv ? sv.y : c.ay; }
-    return { caixas, LH, CAB, IDX };
+    return { caixas, LH, CAB };
   }
 
-  function svgEER(dados) {
-    const { caixas, LH, CAB } = dados.layout;
-    const rowY = (c, nome) => { const i = Math.max(0, c.t.colunas.findIndex(k => k.nome.toLowerCase() === String(nome).toLowerCase())); return c.y + CAB + LH * i + LH / 2; };
+  function svgEER(dados, lay) {
+    const { caixas, LH, CAB } = lay;
+    const rowY = (c, nome) => { const i = c.t.colunas.findIndex(k => (k.nome || k).toLowerCase() === String(nome).toLowerCase()); return i < 0 ? c.y + CAB / 2 : c.y + CAB + LH * i + LH / 2; };
     let g = '';
-    // relacionamentos (atrás das tabelas)
+    // visões: linhas pontilhadas finas até as tabelas que elas leem
+    for (const u of dados.usos) {
+      const v = caixas[u.visao], t = caixas[u.tabela]; if (!v || !t) continue;
+      const x1 = v.x, y1 = v.y + CAB / 2, x2 = t.x + t.w, y2 = t.y + CAB / 2, mx = (x1 + x2) / 2;
+      g += `<path class="uso" data-v="${esc(u.visao)}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+    }
     dados.ligacoes.forEach((l, k) => {
       const filho = caixas[l.de], pai = caixas[l.para]; if (!filho || !pai) return;
       const y1 = rowY(filho, l.coluna), y2 = rowY(pai, l.colunaPara);
-      // lado de saída: o mais próximo entre as caixas
       const paiDireita = pai.x + pai.w / 2 > filho.x + filho.w / 2;
-      const x1 = paiDireita ? filho.x + filho.w : filho.x;
-      const x2 = paiDireita ? pai.x : pai.x + pai.w;
+      const x1 = paiDireita ? filho.x + filho.w : filho.x, x2 = paiDireita ? pai.x : pai.x + pai.w;
       const s1 = paiDireita ? 1 : -1, s2 = -s1;
       const xa = x1 + s1 * 22, xb = x2 + s2 * 22;
-      let mx = (xa + xb) / 2;
-      if ((paiDireita && xb < xa) || (!paiDireita && xb > xa)) mx = paiDireita ? Math.max(xa, xb) + 10 + k * 6 : Math.min(xa, xb) - 10 - k * 6;
+      let mx = (xa + xb) / 2 + ((k % 5) - 2) * 7;
+      if ((paiDireita && xb < xa) || (!paiDireita && xb > xa)) mx = paiDireita ? Math.max(xa, xb) + 10 + (k % 5) * 6 : Math.min(xa, xb) - 10 - (k % 5) * 6;
       const d = `M${x1},${y1} H${xa} H${mx} V${y2} H${xb} H${x2}`;
-      const nova = ligacoesNovas.has(chaveLig(l)) ? ' nova' : '';
-      const fkCol = filho.t.colunas.find(c => c.nome.toLowerCase() === l.coluna.toLowerCase());
+      const nova = (typeof ligacoesNovas !== 'undefined' && ligacoesNovas.has(chaveLig(l))) ? ' nova' : '';
+      const fkCol = filho.t.colunas.find(c => c.nome && c.nome.toLowerCase() === l.coluna.toLowerCase());
       const opcional = !(fkCol && fkCol.notnull);
-      // pé de galinha no filho (muitos) e traços no pai (um)
-      const pe = `<path class="rel-pe" d="M${x1 + s1 * 12},${y1} L${x1},${y1 - 6} M${x1 + s1 * 12},${y1} L${x1},${y1 + 6} M${x1 + s1 * 12},${y1} L${x1},${y1}"/>`
-        + `<circle class="rel-zero" cx="${x1 + s1 * 17}" cy="${y1}" r="3.2"/>`;
-      const um = `<path class="rel-pe" d="M${x2 + s2 * 8},${y2 - 6} V${y2 + 6} M${x2 + s2 * 13},${y2 - 6} V${y2 + 6}"/>`
-        + (opcional ? `<circle class="rel-zero" cx="${x2 + s2 * 18}" cy="${y2}" r="3.2"/>` : '');
-      g += `<g class="rel${nova}"><title>fk_${esc(l.de)}_${esc(l.para)}: ${esc(l.de)}.${esc(l.coluna)} referencia ${esc(l.para)}.${esc(l.colunaPara)}. Um(a) ${esc(l.para)} para zero ou muitos(as) ${esc(l.de)}.</title><path class="rel-linha" pathLength="100" d="${d}"/>${pe}${um}</g>`;
+      const pe = `<path class="rel-pe" d="M${x1 + s1 * 12},${y1} L${x1},${y1 - 6} M${x1 + s1 * 12},${y1} L${x1},${y1 + 6} M${x1 + s1 * 12},${y1} L${x1},${y1}"/><circle class="rel-zero" cx="${x1 + s1 * 17}" cy="${y1}" r="3.2"/>`;
+      const um = `<path class="rel-pe" d="M${x2 + s2 * 8},${y2 - 6} V${y2 + 6} M${x2 + s2 * 13},${y2 - 6} V${y2 + 6}"/>` + (opcional ? `<circle class="rel-zero" cx="${x2 + s2 * 18}" cy="${y2}" r="3.2"/>` : '');
+      g += `<g class="rel${nova}" data-de="${esc(l.de)}" data-para="${esc(l.para)}"><title>fk_${esc(l.de)}_${esc(l.para)}: ${esc(l.de)}.${esc(l.coluna)} referencia ${esc(l.para)}.${esc(l.colunaPara)}. Um(a) ${esc(l.para)} para zero ou muitos(as) ${esc(l.de)}.</title><path class="rel-linha" d="${d}"/>${pe}${um}</g>`;
     });
     for (const c of Object.values(caixas)) {
-      const { t, x, y, w, h, mundo } = c;
-      g += `<g class="eer-tab${mundo ? ' mundo' : ''}" data-tab="${esc(t.nome)}">
+      const { t, x, y, w, h } = c;
+      const novo = novidadesEER.tabelas.has(t.nome);
+      const classe = `eer-tab ${t.visao ? 'visao' : t.camada}${novo ? ' novo' : ''}`;
+      g += `<g class="${classe}" data-tab="${esc(t.nome)}"><title>${esc(t.nome)}${t.visao ? ` (visão; lê ${esc(t.usa.join(', ') || 'tabelas internas')})` : ''}</title>
         <rect class="eer-sombra" x="${x + 3}" y="${y + 3}" width="${w}" height="${h}" rx="3"/>
         <rect class="eer-corpo" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>
-        <path class="eer-cab" d="M${x},${y + 3} a3,3 0 0 1 3,-3 h${w - 6} a3,3 0 0 1 3,3 v${CAB - 5} h${-w} z"/>
-        <rect class="eer-ico-tab" x="${x + 8}" y="${y + 7}" width="13" height="11" rx="1.5"/><path class="eer-ico-tab-l" d="M${x + 8},${y + 11} h13 M${x + 12.5},${y + 11} v7 M${x + 16.5},${y + 11} v7"/>
-        <text class="eer-nome" x="${x + 27}" y="${y + 17}">${esc(t.nome)}</text>
-        <path class="eer-seta" d="M${x + w - 16},${y + 10} l4,5 l4,-5 z"/>`;
+        <path class="eer-cab" d="M${x},${y + 3} a3,3 0 0 1 3,-3 h${w - 6} a3,3 0 0 1 3,3 v${CAB - 5} h${-w} z"/>`;
+      if (t.camada === 'restrita') g += `<g class="eer-cadeado" transform="translate(${x + 14},${y + 13})"><rect x="-5" y="-1" width="10" height="7" rx="1"/><path d="M-3,-1 v-2.5 a3,3 0 0 1 6,0 v2.5"/></g>`;
+      else g += `<rect class="eer-ico-tab" x="${x + 8}" y="${y + 7}" width="13" height="11" rx="1.5"/><path class="eer-ico-tab-l" d="M${x + 8},${y + 11} h13 M${x + 12.5},${y + 11} v7 M${x + 16.5},${y + 11} v7"/>`;
+      g += `<text class="eer-nome" x="${x + 27}" y="${y + 17}">${esc(t.nome)}</text>`;
+      if (novo) g += `<rect class="eer-selo" x="${x + w - 44}" y="${y - 9}" width="38" height="16" rx="8"/><text class="eer-selo-t" x="${x + w - 25}" y="${y + 3}" text-anchor="middle">novo</text>`;
+      if (t.visao) {
+        g += `<text class="eer-idx" x="${x + 10}" y="${y + CAB + 15}">visão, ${t.colunas.length} colunas</text></g>`;
+        continue;
+      }
+      if (t.linhas != null) g += `<text class="eer-linhas" x="${x + w - 8}" y="${y + 17}" text-anchor="end">${fmtLinhas(t.linhas)}</text>`;
+      if (t.camada === 'restrita') {
+        g += `<text class="eer-idx" x="${x + 12}" y="${y + CAB + 15}">acesso restrito: dado de saúde (LGPD)</text><text class="eer-idx" x="${x + 12}" y="${y + CAB + 32}">só o departamento médico consulta</text>`;
+      }
       t.colunas.forEach((col, i) => {
         const cy = y + CAB + LH * i + LH / 2, ix = x + 13;
+        const colNova = novidadesEER.colunas.has(t.nome + '.' + col.nome);
         let ico;
         if (col.pk) ico = `<g class="ico-chave" transform="translate(${ix},${cy})"><circle cx="-2" cy="0" r="3.4"/><path d="M1,0 h7 v3 M5,0 v2.5"/></g>`;
-        else if (col.fk) ico = `<path class="ico-los fk${col.notnull ? ' cheio' : ''}" d="M${ix},${cy - 5} l5,5 l-5,5 l-5,-5 z"/>`;
-        else ico = `<path class="ico-los${col.notnull ? ' cheio' : ''}" d="M${ix},${cy - 5} l5,5 l-5,5 l-5,-5 z"/>`;
-        g += `${ico}<text class="eer-col${col.pk ? ' pk' : ''}" x="${x + 26}" y="${cy + 4}">${esc(col.nome)}<tspan class="eer-tipo"> ${esc(tipoWB(col.tipo, mundo))}</tspan></text>`;
+        else ico = `<path class="ico-los${col.fk ? ' fk' : ''}${col.notnull ? ' cheio' : ''}" d="M${ix},${cy - 5} l5,5 l-5,5 l-5,-5 z"/>`;
+        if (colNova) g += `<rect class="eer-col-nova" x="${x + 1}" y="${cy - LH / 2}" width="${w - 2}" height="${LH}"/>`;
+        g += `${ico}<text class="eer-col${col.pk ? ' pk' : ''}" x="${x + 26}" y="${cy + 4}">${esc(col.nome)}<tspan class="eer-tipo"> ${esc(tipoWB(col.tipo, t.camada))}</tspan></text>`;
       });
-      const iy = y + CAB + LH * t.colunas.length + 6;
+      const iy = y + h - 20;
       g += `<path class="eer-div" d="M${x},${iy} h${w}"/><path class="eer-seta-idx" d="M${x + 10},${iy + 6} l5,4 l-5,4 z"/><text class="eer-idx" x="${x + 21}" y="${iy + 14}">Indexes</text></g>`;
     }
     return g;
   }
 
-  function montarEER(alvo, opcoes = {}) {
-    if (!alvo) return;
-    const { tabelas, ligacoes } = jogo.relacionamentos();
-    if (!tabelas.length) {
-      alvo.innerHTML = '<p class="nota">Quando você criar tabelas, elas aparecem aqui, como no modelo EER do MySQL Workbench. Cada FOREIGN KEY vira uma linha entre duas tabelas.</p>';
-      return;
+  function resumoEER(d) {
+    const n = c => d.tabelas.filter(t => t.camada === c).length;
+    return `${n('seu')} ${n('seu') === 1 ? 'tabela sua' : 'tabelas suas'}, ${n('mundo') + n('restrita')} do mundo do jogo (${n('restrita')} com acesso restrito), ${d.visoes.length} visões e ${d.ligacoes.length} chaves estrangeiras`;
+  }
+
+  const legendaEER = `<ul class="eer-legenda">
+      <li><span class="eer-cam seu"></span> seu banco</li><li><span class="eer-cam mundo"></span> mundo do jogo</li><li><span class="eer-cam restrita"></span> acesso restrito</li><li><span class="eer-cam visao"></span> visão</li>
+      <li><svg width="16" height="12"><g class="ico-chave" transform="translate(7,6)"><circle cx="-2" cy="0" r="3.4"/><path d="M1,0 h7 v3 M5,0 v2.5"/></g></svg> chave primária</li>
+      <li><svg width="12" height="12"><path class="ico-los cheio" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> NOT NULL</li>
+      <li><svg width="12" height="12"><path class="ico-los" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> aceita NULL</li>
+      <li><svg width="12" height="12"><path class="ico-los fk cheio" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> chave estrangeira</li>
+      <li><svg width="30" height="12"><path class="rel-pe" d="M2,1 V11 M6,1 V11 M6,6 H22 M22,6 L30,1 M22,6 L30,11 M22,6 H30"/></svg> um para muitos (1:N)</li>
+    </ul>
+    <p class="nota eer-nota">Quando a federação aprova o registro, os dados da sua tabela <code>clube</code> são copiados para a tabela <code>clubes</code> do mundo: é por ela que o seu clube se liga a jogadores, partidas e lançamentos.</p>`;
+
+  // Painel: miniatura que abre o diagrama completo.
+  function renderDiagrama() {
+    const alvo = $('painel-diagrama');
+    if (alvo && !alvo.hidden) {
+      const dados = dadosEER(), lay = layoutEER(dados);
+      const cs = Object.values(lay.caixas);
+      const W = Math.max(...cs.map(c => c.x + c.w)) + 30, H = Math.max(...cs.map(c => c.y + c.h)) + 30;
+      const novos = [...novidadesEER.tabelas, ...[...novidadesEER.colunas]];
+      alvo.innerHTML = `<p class="nota">${esc(resumoEER(dados.todas))}.</p>
+        ${novos.length ? `<p class="eer-aviso-novo"><strong>Novo no banco:</strong> ${esc(novos.join(', '))}</p>` : ''}
+        <button type="button" class="eer-mini" data-acao="eer-ampliar" aria-label="Abrir o diagrama completo"><svg viewBox="0 0 ${W} ${H}" class="eer">${svgEER(dados, lay)}</svg><span>Abrir o diagrama completo</span></button>
+        ${legendaEER}`;
     }
-    const dados = { ligacoes, layout: layoutEER(tabelas, ligacoes) };
-    const tamanho = () => { const cs = Object.values(dados.layout.caixas); return { w: Math.max(...cs.map(c => c.x + c.w)) + 40, h: Math.max(...cs.map(c => c.y + c.h)) + 30 }; };
-    const sz = tamanho();
-    alvo.innerHTML = `<div class="eer-barra"><span class="nota">Arraste as tabelas pelo cabeçalho para organizar.</span>
-        <button type="button" class="botao-claro botao-mini" data-acao="eer-organizar">Organizar</button>
-        ${opcoes.grande ? '' : '<button type="button" class="botao-claro botao-mini" data-acao="eer-ampliar">Ampliar</button>'}</div>
-      <div class="eer-tela"><svg class="eer" width="${sz.w}" height="${sz.h}" role="img" aria-label="Diagrama EER das suas tabelas: ${esc(tabelas.map(t => t.nome).join(', '))}. ${esc(ligacoes.map(l => `${l.de}.${l.coluna} referencia ${l.para}.${l.colunaPara}`).join('; ') || 'Ainda sem chaves estrangeiras.')}">
-        <defs><pattern id="grade${opcoes.grande ? 'G' : ''}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20,0 V20 H0" fill="none" stroke="#e3e7ea" stroke-width="1"/></pattern></defs>
-        <rect class="eer-fundo" width="100%" height="100%" fill="url(#grade${opcoes.grande ? 'G' : ''})"/><g class="eer-conteudo">${svgEER(dados)}</g></svg></div>
-      <ul class="eer-legenda">
-        <li><svg width="16" height="12"><g class="ico-chave" transform="translate(7,6)"><circle cx="-2" cy="0" r="3.4"/><path d="M1,0 h7 v3 M5,0 v2.5"/></g></svg> chave primária</li>
-        <li><svg width="12" height="12"><path class="ico-los cheio" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> NOT NULL</li>
-        <li><svg width="12" height="12"><path class="ico-los" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> aceita NULL</li>
-        <li><svg width="12" height="12"><path class="ico-los fk cheio" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> chave estrangeira</li>
-        <li><svg width="30" height="12"><path class="rel-pe" d="M2,1 V11 M6,1 V11 M6,6 H22 M22,6 L30,1 M22,6 L30,11 M22,6 H30"/></svg> um para muitos (1:N)</li>
-        <li><svg width="16" height="12"><path class="eer-tracejado" d="M0,6 H16"/></svg> relacionamento não identificador</li>
-      </ul>`;
-    const svg = alvo.querySelector('svg.eer'), cont = svg.querySelector('.eer-conteudo');
+    if ($('dlgDiagrama') && $('dlgDiagrama').open) montarEERGrande();
+  }
+
+  function montarEERGrande() {
+    const alvo = $('diagramaGrande');
+    const dados = dadosEER(), lay = layoutEER(dados);
+    const chip = (k, rot) => `<label class="eer-chip"><input type="checkbox" data-filtro="${k}"${filtroEER[k] ? ' checked' : ''}> ${rot}</label>`;
+    alvo.innerHTML = `<div class="eer-barra">
+        <div class="eer-filtros" role="group" aria-label="Camadas">${chip('seu', 'Seu banco')}${chip('mundo', 'Mundo do jogo')}${chip('visoes', 'Visões')}</div>
+        <span class="nota">${esc(resumoEER(dados.todas))}</span>
+        <div class="eer-zoom" role="group" aria-label="Zoom"><button type="button" class="botao-claro botao-mini" data-acao="eer-menos" aria-label="Diminuir">−</button><button type="button" class="botao-claro botao-mini" data-acao="eer-ajustar">Ajustar</button><button type="button" class="botao-claro botao-mini" data-acao="eer-mais" aria-label="Aumentar">+</button>
+        <button type="button" class="botao-claro botao-mini" data-acao="eer-organizar">Organizar</button></div></div>
+      <div class="eer-tela"><svg class="eer eer-grande" role="img" aria-label="Diagrama EER: ${esc(resumoEER(dados.todas))}">
+        <defs><pattern id="gradeG" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20,0 V20 H0" fill="none" stroke="#e3e7ea" stroke-width="1"/></pattern></defs>
+        <rect class="eer-fundo" width="100%" height="100%" fill="url(#gradeG)"/>
+        <g class="eer-vista"><g class="eer-conteudo">${svgEER(dados, lay)}</g></g></svg></div>
+      <p class="nota">Arraste uma tabela pelo cabeçalho para movê-la e o fundo para navegar. Passe o mouse numa linha para ver a chave estrangeira.</p>
+      ${legendaEER}`;
+    const svg = alvo.querySelector('svg.eer-grande'), vista = svg.querySelector('.eer-vista'), cont = svg.querySelector('.eer-conteudo');
+    const aplicarVista = () => vista.setAttribute('transform', `translate(${vistaEER.tx},${vistaEER.ty}) scale(${vistaEER.z})`);
+    const ajustar = () => {
+      const cs = Object.values(lay.caixas), W = Math.max(...cs.map(c => c.x + c.w)) + 30, H = Math.max(...cs.map(c => c.y + c.h)) + 30;
+      const r = svg.getBoundingClientRect();
+      vistaEER.z = Math.max(0.3, Math.min(1.2, Math.min(r.width / W, r.height / H))); vistaEER.tx = 0; vistaEER.ty = 0; vistaEER.ajustada = true; aplicarVista();
+    };
+    if (!vistaEER.ajustada) ajustar(); else aplicarVista();
+    alvo.querySelectorAll('[data-filtro]').forEach(c => c.addEventListener('change', () => { filtroEER[c.dataset.filtro] = c.checked; vistaEER.ajustada = false; montarEERGrande(); renderDiagrama(); }));
+    alvo.querySelector('[data-acao="eer-ajustar"]').addEventListener('click', ajustar);
+    alvo.querySelector('[data-acao="eer-mais"]').addEventListener('click', () => { vistaEER.z = Math.min(2, vistaEER.z * 1.2); aplicarVista(); });
+    alvo.querySelector('[data-acao="eer-menos"]').addEventListener('click', () => { vistaEER.z = Math.max(0.25, vistaEER.z / 1.2); aplicarVista(); });
+    alvo.querySelector('[data-acao="eer-organizar"]').addEventListener('click', () => { posEER = {}; try { localStorage.removeItem(CHAVE_EER); } catch (e) { /* sem armazenamento */ } vistaEER.ajustada = false; montarEERGrande(); renderDiagrama(); });
     let arraste = null;
     svg.addEventListener('pointerdown', e => {
-      const gtab = e.target.closest('.eer-tab'); if (!gtab) return;
-      const c = dados.layout.caixas[gtab.dataset.tab];
-      const pt = svg.getBoundingClientRect();
-      arraste = { c, dx: e.clientX - pt.left - c.x, dy: e.clientY - pt.top - c.y };
+      const gtab = e.target.closest('.eer-tab');
+      const r = svg.getBoundingClientRect();
+      if (gtab) { const c = lay.caixas[gtab.dataset.tab]; arraste = { c, dx: (e.clientX - r.left - vistaEER.tx) / vistaEER.z - c.x, dy: (e.clientY - r.top - vistaEER.ty) / vistaEER.z - c.y }; }
+      else arraste = { pan: true, x0: e.clientX - vistaEER.tx, y0: e.clientY - vistaEER.ty };
       svg.setPointerCapture(e.pointerId); svg.classList.add('arrastando'); e.preventDefault();
     });
     svg.addEventListener('pointermove', e => {
       if (!arraste) return;
-      const pt = svg.getBoundingClientRect();
-      arraste.c.x = Math.max(4, Math.round((e.clientX - pt.left - arraste.dx) / 10) * 10);
-      arraste.c.y = Math.max(4, Math.round((e.clientY - pt.top - arraste.dy) / 10) * 10);
-      cont.innerHTML = svgEER(dados);
-      const z = tamanho(); svg.setAttribute('width', Math.max(z.w, Number(svg.getAttribute('width')))); svg.setAttribute('height', Math.max(z.h, Number(svg.getAttribute('height'))));
+      const r = svg.getBoundingClientRect();
+      if (arraste.pan) { vistaEER.tx = e.clientX - arraste.x0; vistaEER.ty = e.clientY - arraste.y0; aplicarVista(); return; }
+      arraste.c.x = Math.max(4, Math.round(((e.clientX - r.left - vistaEER.tx) / vistaEER.z - arraste.dx) / 10) * 10);
+      arraste.c.y = Math.max(4, Math.round(((e.clientY - r.top - vistaEER.ty) / vistaEER.z - arraste.dy) / 10) * 10);
+      cont.innerHTML = svgEER(dados, lay);
     });
     const soltar = () => {
       if (!arraste) return;
-      posEER[arraste.c.t.nome] = { x: arraste.c.x, y: arraste.c.y };
-      try { localStorage.setItem(CHAVE_EER, JSON.stringify(posEER)); } catch (e) { /* sem armazenamento */ }
+      if (arraste.c) { posEER[arraste.c.t.nome] = { x: arraste.c.x, y: arraste.c.y }; try { localStorage.setItem(CHAVE_EER, JSON.stringify(posEER)); } catch (e) { /* sem armazenamento */ } }
       arraste = null; svg.classList.remove('arrastando');
-      if (opcoes.grande) renderDiagrama();
     };
     svg.addEventListener('pointerup', soltar); svg.addEventListener('pointercancel', soltar);
+    svg.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); vistaEER.z = Math.max(0.25, Math.min(2, vistaEER.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); aplicarVista(); }, { passive: false });
   }
-  function renderDiagrama() { montarEER($('diagrama')); if ($('dlgDiagrama') && $('dlgDiagrama').open) montarEER($('diagramaGrande'), { grande: true }); }
   document.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-acao="eer-organizar"],[data-acao="eer-ampliar"]'); if (!b) return;
-    if (b.dataset.acao === 'eer-organizar') { posEER = {}; try { localStorage.removeItem(CHAVE_EER); } catch (e) { /* sem armazenamento */ } renderDiagrama(); }
-    else { $('dlgDiagrama').showModal(); montarEER($('diagramaGrande'), { grande: true }); }
+    const b = ev.target.closest('[data-acao="eer-ampliar"]'); if (!b) return;
+    $('dlgDiagrama').showModal(); vistaEER.ajustada = false; montarEERGrande();
   });
 
   // ---------- esquema ----------
@@ -1190,30 +1275,6 @@
   });
 
   // ---------- abas ----------
-  const ABAS = ['clube', 'partida', 'mapa', 'coord', 'tabelas', 'guia', 'diario'];
-  function mostrarAba(nome) {
-    for (const a of ABAS) {
-      const sel = a === nome;
-      const b = $('aba-' + a);
-      b.setAttribute('aria-selected', String(sel)); b.tabIndex = sel ? 0 : -1;
-      $('painel-' + a).hidden = !sel;
-    }
-    if (nome === 'mapa') renderMapa(jogo.resumo());
-    if (nome === 'partida') desenharCampo();
-    if (nome === 'diario') { $('aba-diario').classList.remove('alerta'); renderDiario(); }
-    if (nome === 'guia') renderGuia();
-    if (nome === 'coord') renderCoord();
-  }
-  ABAS.forEach((a, i) => {
-    const b = $('aba-' + a);
-    b.addEventListener('click', () => mostrarAba(a));
-    b.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const n = ABAS[(i + (e.key === 'ArrowRight' ? 1 : ABAS.length - 1)) % ABAS.length];
-      mostrarAba(n); $('aba-' + n).focus();
-    });
-  });
-
   // ---------- v0.5.1: Coordenador técnico ----------
   const C = window.COORDENADOR;
   const coordEstado = { pos: null, diretoria: null, abertas: new Set(['identidade', 'elenco']) };
@@ -1305,6 +1366,127 @@
     }
   });
 
+  // ---------- v0.7: Calendário e Classificação ----------
+  function renderCalendario() {
+    const alvo = $('painel-calendario'); if (!alvo) return;
+    if (jogo.metaNum('registrado') !== 1) { alvo.innerHTML = '<p class="nota bloqueio">O calendário é gerado quando o clube for registrado na federação (Módulo 2).</p>'; return; }
+    const ls = jogo.q('SELECT rodada, mandante, gols_mandante, gols_visitante, visitante, situacao FROM v_calendario');
+    const sigla = (jogo.q1('SELECT sigla FROM v_meu_clube') || {}).sigla;
+    const res = l => { if (l.situacao !== 'jogada') return ''; const casa = l.mandante === sigla; const a = casa ? l.gols_mandante : l.gols_visitante, b = casa ? l.gols_visitante : l.gols_mandante; return a > b ? 'V' : a === b ? 'E' : 'D'; };
+    const prox = ls.find(l => l.situacao !== 'jogada');
+    alvo.innerHTML = `<h3 class="subtitulo primeiro">Calendário da temporada ${jogo.metaNum('temporada')}</h3>
+      ${prox ? `<p class="nota">Próximo jogo: rodada ${prox.rodada}, ${esc(prox.mandante)} x ${esc(prox.visitante)}. <button type="button" class="primario botao-mini" data-acao="jogar">Jogar a próxima rodada</button></p>` : '<p class="nota">Temporada encerrada.</p>'}
+      <table class="tabela-painel"><thead><tr><th class="num">Rod.</th><th>Jogo</th><th class="num">Placar</th><th class="num">Res.</th></tr></thead>
+      <tbody>${ls.map(l => `<tr class="${l === prox ? 'meu' : ''}"><td class="num">${l.rodada}</td><td>${esc(l.mandante)} x ${esc(l.visitante)}</td><td class="num">${l.situacao === 'jogada' ? `${l.gols_mandante} x ${l.gols_visitante}` : 'a jogar'}</td><td class="num res-${res(l)}">${res(l)}</td></tr>`).join('')}</tbody></table>
+      <p class="nota">No terminal: <code>SELECT * FROM v_calendario;</code></p>`;
+  }
+  function renderClassificacao() {
+    const alvo = $('painel-classificacao'); if (!alvo) return;
+    if (jogo.metaNum('registrado') !== 1) { alvo.innerHTML = '<p class="nota bloqueio">A classificação aparece quando o seu clube entrar na liga (Módulo 2).</p>'; return; }
+    const ls = jogo.q('SELECT sigla, clube, pontos, jogos, vitorias, empates, derrotas, gols_pro, gols_contra, saldo_gols FROM v_classificacao');
+    const sigla = (jogo.q1('SELECT sigla FROM v_meu_clube') || {}).sigla;
+    alvo.innerHTML = `<h3 class="subtitulo primeiro">Classificação da temporada ${jogo.metaNum('temporada')}</h3>
+      <div class="rolagem-x"><table class="tabela-painel"><thead><tr><th class="num">#</th><th>Clube</th><th class="num">Pts</th><th class="num">J</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">GP</th><th class="num">GC</th><th class="num">SG</th></tr></thead>
+      <tbody>${ls.map((l, i) => `<tr class="${l.sigla === sigla ? 'meu' : ''}"><td class="num">${i + 1}</td><td>${esc(l.clube)}</td><td class="num"><strong>${l.pontos}</strong></td><td class="num">${l.jogos}</td><td class="num">${l.vitorias}</td><td class="num">${l.empates}</td><td class="num">${l.derrotas}</td><td class="num">${l.gols_pro}</td><td class="num">${l.gols_contra}</td><td class="num">${l.saldo_gols}</td></tr>`).join('')}</tbody></table></div>
+      <p class="nota">Pts pontos, J jogos, V vitórias, E empates, D derrotas, GP gols pró, GC gols contra, SG saldo de gols. No terminal: <code>SELECT * FROM v_classificacao;</code></p>`;
+  }
+
+  // ---------- v0.7: navegação em seções e itens ----------
+  const SECOES = {
+    clube: ['clube', 'coord', 'financas', 'mapa'],
+    partida: ['partida', 'calendario', 'classificacao'],
+    banco: ['diagrama', 'tabelas', 'guia'],
+    progresso: ['diario', 'conquistas', 'relatorio']
+  };
+  const ABAS = Object.values(SECOES).flat();
+  const SEC_DE = Object.fromEntries(Object.entries(SECOES).flatMap(([s, l]) => l.map(n => [n, s])));
+  const ultimaDaSecao = { clube: 'clube', partida: 'partida', banco: 'diagrama', progresso: 'diario' };
+  const BLOQUEADAS_ANTES = ['coord', 'financas', 'calendario', 'classificacao'];
+  let abaAtual = 'clube';
+  const secaoAtual = () => SEC_DE[abaAtual];
+
+  function marcarNovo(sec, aba) {
+    if (abaAtual === aba) return;
+    $('sec-' + sec).classList.add('alerta');
+    if (aba) $('aba-' + aba).classList.add('alerta');
+  }
+  function atualizarBloqueios() {
+    const reg = jogo.metaNum('registrado') === 1;
+    for (const n of BLOQUEADAS_ANTES) {
+      const b = $('aba-' + n);
+      b.classList.toggle('bloqueada', !reg);
+      b.title = reg ? '' : 'Disponível depois que o clube for registrado (Módulo 2)';
+    }
+  }
+
+  function mostrarAba(nome) {
+    if (!SEC_DE[nome]) nome = 'clube';
+    const sec = SEC_DE[nome];
+    abaAtual = nome; ultimaDaSecao[sec] = nome;
+    for (const s of Object.keys(SECOES)) {
+      const b = $('sec-' + s), sel = s === sec;
+      b.setAttribute('aria-selected', String(sel)); b.tabIndex = sel ? 0 : -1;
+    }
+    for (const a of ABAS) {
+      const sel = a === nome, b = $('aba-' + a);
+      b.hidden = SEC_DE[a] !== sec;
+      b.setAttribute('aria-selected', String(sel)); b.tabIndex = sel ? 0 : -1;
+      $('painel-' + a).hidden = !sel;
+    }
+    $('aba-' + nome).classList.remove('alerta');
+    if (!SECOES[sec].some(a => $('aba-' + a).classList.contains('alerta'))) $('sec-' + sec).classList.remove('alerta');
+    $('subabas').setAttribute('aria-label', `Itens de ${$('sec-' + sec).textContent.trim()}`);
+    if (nome === 'mapa') renderMapa(jogo.resumo());
+    if (nome === 'partida') desenharCampo();
+    if (nome === 'diario' || nome === 'conquistas' || nome === 'relatorio') renderDiario();
+    if (nome === 'guia') renderGuia();
+    if (nome === 'coord') renderCoord();
+    if (nome === 'financas') renderExtrato();
+    if (nome === 'diagrama') renderDiagrama();
+    if (nome === 'calendario') renderCalendario();
+    if (nome === 'classificacao') renderClassificacao();
+    if (window.matchMedia('(max-width: 760px)').matches) $('areaPainel').scrollIntoView({ block: 'start' });
+  }
+  const tabsComSetas = (lista, ir) => lista.forEach((el, i) => el.addEventListener('keydown', e => {
+    const vis = lista.filter(x => !x.hidden);
+    const k = vis.indexOf(el);
+    let alvo = null;
+    if (e.key === 'ArrowRight') alvo = vis[(k + 1) % vis.length];
+    else if (e.key === 'ArrowLeft') alvo = vis[(k + vis.length - 1) % vis.length];
+    else if (e.key === 'Home') alvo = vis[0]; else if (e.key === 'End') alvo = vis[vis.length - 1];
+    if (!alvo) return;
+    e.preventDefault(); ir(alvo); alvo.focus();
+  }));
+  const botoesSecao = Object.keys(SECOES).map(s => $('sec-' + s));
+  botoesSecao.forEach(b => b.addEventListener('click', () => mostrarAba(ultimaDaSecao[b.dataset.sec])));
+  tabsComSetas(botoesSecao, b => mostrarAba(ultimaDaSecao[b.dataset.sec]));
+  const botoesAba = ABAS.map(a => $('aba-' + a));
+  botoesAba.forEach(b => b.addEventListener('click', () => mostrarAba(b.id.slice(4))));
+  tabsComSetas(botoesAba, b => mostrarAba(b.id.slice(4)));
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-ir]'); if (!b) return;
+    ev.preventDefault(); mostrarAba(b.dataset.ir);
+  });
+
+  // ---------- v0.7: menu Mais do cabeçalho ----------
+  (function menuMais() {
+    const bt = $('btnMais'), menu = $('menuMais');
+    const itens = () => [...menu.querySelectorAll('[role="menuitem"]')];
+    const abrir = foco => { menu.hidden = false; bt.setAttribute('aria-expanded', 'true'); if (foco) itens()[0].focus(); };
+    const fechar = voltar => { menu.hidden = true; bt.setAttribute('aria-expanded', 'false'); if (voltar) bt.focus(); };
+    bt.addEventListener('click', () => (menu.hidden ? abrir(true) : fechar(false)));
+    bt.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); abrir(true); } });
+    menu.addEventListener('keydown', e => {
+      const l = itens(), i = l.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); l[(i + 1) % l.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); l[(i + l.length - 1) % l.length].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); fechar(true); }
+      else if (e.key === 'Tab') fechar(false);
+    });
+    menu.addEventListener('click', e => { if (e.target.closest('[role="menuitem"]')) fechar(false); });
+    document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menu-mais')) fechar(false); });
+  })();
+
   // ---------- atualização geral ----------
   function atualizarTudo() {
     const r = jogo.resumo();
@@ -1316,6 +1498,9 @@
     renderDiario();
     if (!$('painel-mapa').hidden) renderMapa(r);
     if (!$('painel-coord').hidden) renderCoord();
+    if (!$('painel-financas').hidden) renderExtrato();
+    renderCalendario(); renderClassificacao();
+    atualizarBloqueios();
     if (!jogo.partida) renderPartidaVazia();
     $('chipTx').hidden = !jogo.txAberta;
   }
