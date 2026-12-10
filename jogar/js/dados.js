@@ -1,4 +1,4 @@
-// Dados fixos do mundo da demonstração.
+// Dados fixos do mundo da versão web.
 // Coordenadas, altitudes e populações são aproximadas e servem só ao jogo.
 (function (raiz) {
   const CIDADES = [
@@ -71,7 +71,7 @@
     'Eriksen', 'Fonseca', 'Garrido', 'Hansen', 'Iwu', 'Jensen', 'Kimura', 'Lopes', 'Mensah', 'Navarro',
     'Ortega', 'Pereira', 'Quintana', 'Rocha', 'Silveira', 'Tanaka', 'Urquiza', 'Valente', 'Moreira', 'Bastos'];
 
-  // O estatuto proíbe nomes de clubes reais (marca registrada). Lista curta para a demonstração.
+  // O estatuto proíbe nomes de clubes reais (marca registrada). Lista curta para a versão web.
   const NOMES_PROIBIDOS = ['flamengo', 'corinthians', 'palmeiras', 'são paulo fc', 'santos', 'vasco', 'fluminense',
     'botafogo', 'grêmio', 'gremio', 'internacional', 'cruzeiro', 'atlético mineiro', 'atletico mineiro', 'athletico',
     'coritiba', 'londrina esporte clube', 'bahia', 'vitória', 'fortaleza esporte clube', 'ceará', 'sport recife',

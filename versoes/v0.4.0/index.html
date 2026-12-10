@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liga SQL: gestão de clubes com SQL (demonstração)</title>
+  <meta name="description" content="Jogo educacional de gestão de clubes de futebol em que todas as decisões são comandos SQL. Demonstração que roda no navegador.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231F5E3B'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23F6F8F3' stroke-width='2'/%3E%3Cpath d='M16 3v26' stroke='%23F6F8F3' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div role="note" style="position:fixed;right:12px;bottom:12px;z-index:9999;background:#f5c518;color:#0f1b2d;font:500 13px/1.3 Ubuntu,system-ui,sans-serif;padding:8px 12px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:320px">Versão arquivada v0.4.0 (09/12/2026). O progresso desta versão fica separado. <a href="../../jogar/" style="color:#0f1b2d;font-weight:700">Ir para a versão atual</a></div>
+  <header class="placar">
+    <div class="marca">
+      <span class="marca-nome">Liga SQL</span>
+      <span class="marca-sub">demonstração v0.4</span>
+    </div>
+    <div class="placar-clube" id="placarClube"></div>
+    <dl class="placar-dados">
+      <div><dt>Temporada</dt><dd id="pTemporada">1</dd></div>
+      <div><dt>Rodada</dt><dd id="pRodada">0</dd></div>
+      <div><dt>Saldo</dt><dd id="pSaldo">ainda sem clube</dd></div>
+    </dl>
+    <p class="chip-tx" id="chipTx" role="status" title="Termine com COMMIT (confirmar) ou ROLLBACK (desfazer)" hidden>Transação aberta</p>
+    <nav class="acoes" aria-label="Ações do jogo">
+      <button type="button" id="btnDesfazer" title="Volta ao estado antes do último comando que alterou dados">Desfazer</button>
+      <button type="button" id="btnBaixar" title="Baixa o banco em formato SQLite">Baixar banco</button>
+      <button type="button" id="btnRecomecar">Recomeçar</button>
+      <button type="button" id="btnSobre">Sobre</button>
+    </nav>
+  </header>
+
+  <main class="mesa">
+    <aside class="missoes" aria-labelledby="tituloMissoes">
+      <div class="missoes-topo">
+        <h2 id="tituloMissoes">Missões</h2>
+        <p class="progresso" id="progresso"></p>
+      </div>
+      <div class="lista-missoes" id="listaMissoes"></div>
+    </aside>
+
+    <section class="terminal" aria-labelledby="tituloTerminal">
+      <div class="editor">
+        <label id="tituloTerminal" for="sql">Terminal SQL</label>
+        <textarea id="sql" spellcheck="false" autocomplete="off" autocapitalize="off" rows="6"
+          placeholder="Digite um comando SQL. Exemplo: SHOW TABLES;"></textarea>
+        <div class="editor-barra">
+          <button type="button" class="primario" id="btnExecutar">Executar <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button>
+          <button type="button" id="btnAjuda">Ver comandos do jogo</button>
+          <button type="button" id="btnLimpar">Limpar saída</button>
+          <span class="dica-teclado">Alt + ↑ e Alt + ↓ percorrem o histórico</span>
+        </div>
+      </div>
+      <div class="saida" id="saida" role="log" aria-live="polite" aria-label="Resultados dos comandos"></div>
+    </section>
+
+    <aside class="painel" aria-label="Painel do clube">
+      <div class="abas" role="tablist">
+        <button role="tab" id="aba-clube" aria-controls="painel-clube" aria-selected="true">Clube</button>
+        <button role="tab" id="aba-partida" aria-controls="painel-partida" aria-selected="false" tabindex="-1">Partida</button>
+        <button role="tab" id="aba-mapa" aria-controls="painel-mapa" aria-selected="false" tabindex="-1">Mapa</button>
+        <button role="tab" id="aba-tabelas" aria-controls="painel-tabelas" aria-selected="false" tabindex="-1">Tabelas</button>
+        <button role="tab" id="aba-guia" aria-controls="painel-guia" aria-selected="false" tabindex="-1">Guia</button>
+        <button role="tab" id="aba-diario" aria-controls="painel-diario" aria-selected="false" tabindex="-1">Diário</button>
+      </div>
+      <div class="painel-corpo">
+        <section role="tabpanel" id="painel-clube" aria-labelledby="aba-clube"></section>
+        <section role="tabpanel" id="painel-partida" aria-labelledby="aba-partida" hidden>
+          <div class="marcador" id="marcador">
+            <span class="m-time" id="mCasa">Casa</span>
+            <span class="m-gols" id="mGols">0 x 0</span>
+            <span class="m-time" id="mFora">Fora</span>
+            <span class="m-minuto" id="mMinuto">0'</span>
+          </div>
+          <div class="campo-moldura">
+            <canvas id="campo" aria-label="Campo de futebol com a posição dos jogadores"></canvas>
+            <div class="campo-aviso" id="campoAviso" hidden></div>
+          </div>
+          <div class="controles-partida" id="controlesPartida">
+            <button type="button" id="btnPausar">Pausar</button>
+            <div class="velocidade" role="group" aria-label="Velocidade">
+              <button type="button" data-vel="1" aria-pressed="true">1x</button>
+              <button type="button" data-vel="2" aria-pressed="false">2x</button>
+              <button type="button" data-vel="4" aria-pressed="false">4x</button>
+            </div>
+            <button type="button" id="btnPular">Pular para o fim</button>
+          </div>
+          <h3 class="subtitulo">Narração</h3>
+          <ol class="narracao" id="narracao" reversed></ol>
+          <div class="escalacao-ao-vivo" id="escalacaoAoVivo"></div>
+        </section>
+        <section role="tabpanel" id="painel-mapa" aria-labelledby="aba-mapa" hidden>
+          <p class="nota">Passe o mouse sobre um ponto para ver a cidade e o id dela. Os clubes aparecem com a sigla.</p>
+          <div class="mapa-moldura">
+            <canvas id="mapa" aria-label="Mapa-múndi com as cidades e os clubes"></canvas>
+            <div class="mapa-dica" id="mapaDica" hidden></div>
+          </div>
+          <button type="button" class="botao-claro" id="btnMapaGrande" style="margin-top:10px">Abrir o mapa em tamanho grande</button>
+        </section>
+        <section role="tabpanel" id="painel-tabelas" aria-labelledby="aba-tabelas" hidden>
+          <p class="nota">Clique no nome de uma tabela ou coluna para inserir no terminal.</p>
+          <div id="listaTabelas"></div>
+        </section>
+        <section role="tabpanel" id="painel-guia" aria-labelledby="aba-guia" hidden></section>
+        <section role="tabpanel" id="painel-diario" aria-labelledby="aba-diario" hidden></section>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="dlgMapa" class="dlg-mapa" aria-label="Mapa-múndi ampliado">
+    <div class="mapa-moldura">
+      <canvas id="mapaGrande" aria-label="Mapa-múndi ampliado com as cidades e os clubes"></canvas>
+      <div class="mapa-dica" id="mapaGrandeDica" hidden></div>
+    </div>
+    <form method="dialog"><button class="primario">Fechar</button></form>
+  </dialog>
+
+  <dialog id="dlgIdent" aria-labelledby="tituloIdent">
+    <h2 id="tituloIdent">Quem está jogando?</h2>
+    <p>O apelido e a turma aparecem no relatório que você pode entregar ao professor. Não use seu nome completo nem outros dados pessoais: o jogo não precisa deles.</p>
+    <form method="dialog" class="form-ident">
+      <label for="inApelido">Apelido</label>
+      <input id="inApelido" maxlength="30" autocomplete="off">
+      <label for="inTurma">Código da turma (opcional)</label>
+      <input id="inTurma" maxlength="20" autocomplete="off">
+      <div class="botoes-dialogo">
+        <button value="pular" class="botao-claro">Prefiro não informar</button>
+        <button value="ok" class="primario">Começar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgRecomecar" aria-labelledby="tituloRecomecar">
+    <h2 id="tituloRecomecar">Recomeçar do zero?</h2>
+    <p>O seu clube e todo o progresso salvo neste navegador serão apagados. Se quiser guardar uma cópia, use antes o botão Baixar banco.</p>
+    <form method="dialog" class="botoes-dialogo">
+      <button value="cancelar" class="botao-claro">Cancelar</button>
+      <button value="apagar" class="primario">Apagar e recomeçar</button>
+    </form>
+  </dialog>
+
+  <dialog id="dlgSobre" aria-labelledby="tituloSobre">
+    <h2 id="tituloSobre">Sobre esta demonstração</h2>
+    <p>A Liga SQL é um jogo de gestão de clubes de futebol em que toda decisão é um comando SQL: fundar o clube, contratar, escalar, definir o preço do ingresso e analisar as partidas.</p>
+    <p>Na versão completa, o banco é MySQL num servidor da escola, com um usuário e permissões para cada estudante. Como o GitHub Pages só hospeda arquivos estáticos, esta demonstração usa o SQLite rodando dentro do próprio navegador. Os comandos mais usados do MySQL são adaptados automaticamente (<code>AUTO_INCREMENT</code>, <code>ENUM</code>, <code>SHOW TABLES</code>, <code>DESCRIBE</code>, <code>CREATE DATABASE</code>, <code>START TRANSACTION</code>).</p>
+    <p>A versão 0.4 organiza o percurso nas cinco categorias de comandos SQL, nesta ordem: DDL (definição de dados), DML (manipulação de dados), DQL (consulta de dados), DCL (controle de acesso) e TCL (controle de transações), precedidas de um diagnóstico dos pré-requisitos. Cada comando executado mostra a sua categoria, e a aba Guia reúne a definição de cada categoria, a sintaxe dos comandos, exemplos e erros comuns, com referências. O guia também tem uma <a href="guia.html" target="_blank" rel="noopener">versão para imprimir</a>.</p>
+    <p>Contas e privilégios (DCL) são simulados: as senhas não são guardadas. Os procedimentos armazenados (CALL) continuam disponíveis como tema avançado.</p>
+    <p>Seus dados ficam apenas neste navegador. Nada é enviado para servidor algum, não há cadastro e não há anúncios. Clubes, jogadores e patrocinadores são fictícios.</p>
+    <p class="creditos">Créditos: sql.js (licença MIT); contornos dos continentes do Natural Earth (domínio público) via world-atlas; fontes Barlow e JetBrains Mono (SIL Open Font License).</p>
+    <form method="dialog"><button class="primario">Fechar</button></form>
+  </dialog>
+
+  <script src="js/vendor/sql-wasm.js"></script>
+  <script src="js/vendor/terra.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/motor.js"></script>
+  <script src="js/jogo.js"></script>
+  <script src="js/guia.js"></script>
+  <script src="js/missoes.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

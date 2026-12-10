@@ -254,7 +254,7 @@
     if (/^CREATE\s+TABLE/i.test(s)) s = s.replace(/\)\s*(ENGINE|DEFAULT\s+CHARSET|CHARSET|COLLATE|AUTO_INCREMENT)\b[\s\S]*$/i, ')');
     if (/^ALTER\s+TABLE/i.test(s)) s = s.replace(/\s+(FIRST|AFTER\s+`?\w+`?)\s*$/i, '');
     s = s.replace(/\bNOW\(\)/gi, "datetime('now', 'localtime')").replace(/\bCURDATE\(\)/gi, "date('now', 'localtime')").replace(/\bRAND\(\)/gi, 'random()');
-    if (s !== antes) notas.push('Comando adaptado do MySQL para o SQLite desta demonstração.');
+    if (s !== antes) notas.push('Comando adaptado do MySQL para o SQLite desta versão web.');
     return { sql: s, notas };
   }
 
@@ -439,7 +439,7 @@
       let m;
       if ((m = s.match(/^CREATE\s+(DATABASE|SCHEMA)\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?\s*$/i))) {
         const atual = this.meta('banco');
-        if (atual && !m[2]) throw new ErroSQL(1007, `Não foi possível criar o banco '${m[3]}': o banco do seu clube (${atual}) já existe. Nesta demonstração cada pessoa tem um banco.`);
+        if (atual && !m[2]) throw new ErroSQL(1007, `Não foi possível criar o banco '${m[3]}': o banco do seu clube (${atual}) já existe. Nesta versão web cada pessoa tem um banco.`);
         if (!atual) { this.meta('banco', m[3]); this.meta('banco_em_uso', m[3]); }
         return [{ tipo: 'mensagem', nivel: 'ok', texto: `Banco ${atual || m[3]} criado. Agora as suas tabelas vão morar nele.` }];
       }
@@ -449,7 +449,7 @@
         this.meta('banco_em_uso', atual);
         return [{ tipo: 'mensagem', nivel: 'ok', texto: `Banco em uso: ${atual}.` }];
       }
-      if (/^DROP\s+(DATABASE|SCHEMA)\b/i.test(s)) throw new ErroSQL(1142, 'Permissão negada: nesta demonstração o banco do clube não pode ser apagado. Use o botão Recomeçar se quiser começar do zero.');
+      if (/^DROP\s+(DATABASE|SCHEMA)\b/i.test(s)) throw new ErroSQL(1142, 'Permissão negada: nesta versão web o banco do clube não pode ser apagado. Use o botão Recomeçar se quiser começar do zero.');
       if (/^SHOW\s+DATABASES\s*$/i.test(s)) {
         const linhas = [['mundo']]; if (this.meta('banco')) linhas.unshift([this.meta('banco')]);
         return [{ tipo: 'tabela', colunas: ['Database'], linhas }];
@@ -494,7 +494,7 @@
       this.verificarPermissao(s);
       const { sql: t, notas } = traduzir(s);
       if (/^ALTER\s+TABLE\s+\S+\s+(MODIFY|CHANGE)\b/i.test(t))
-        throw new ErroSQL(1064, 'ALTER TABLE ... MODIFY e CHANGE existem no MySQL, mas não no SQLite desta demonstração. Aqui use ADD COLUMN, RENAME COLUMN ou DROP COLUMN.');
+        throw new ErroSQL(1064, 'ALTER TABLE ... MODIFY e CHANGE existem no MySQL, mas não no SQLite desta versão web. Aqui use ADD COLUMN, RENAME COLUMN ou DROP COLUMN.');
       if (this.partida && /^\s*(INSERT|UPDATE|DELETE)\b/i.test(t) && /v_minha_escalacao/i.test(t))
         throw new ErroSQL(1644, 'A partida está em andamento: para substituir, use UPDATE v_minha_escalacao SET jogador_id = (quem entra) WHERE jogador_id = (quem sai);');
 
@@ -631,7 +631,7 @@
         this.db.run(`RELEASE SAVEPOINT ${m[1]}`); this.savepoints = this.savepoints.filter(x => x !== m[1].toLowerCase());
         return ok(`Ponto ${m[1]} liberado. As mudanças continuam pendentes até COMMIT ou ROLLBACK.`);
       }
-      if (/^SET\s+AUTOCOMMIT\s*=/i.test(s)) return info('Nesta demonstração o autocommit fica ligado. Para agrupar comandos, use START TRANSACTION ... COMMIT.');
+      if (/^SET\s+AUTOCOMMIT\s*=/i.test(s)) return info('Nesta versão web o autocommit fica ligado. Para agrupar comandos, use START TRANSACTION ... COMMIT.');
       return null;
     }
 
@@ -651,7 +651,7 @@
         if (this.existeConta(c)) { if (m[1]) return ok('A conta já existia; nada mudou.'); throw new ErroSQL(1396, `Operação CREATE USER falhou: a conta ${this.rotuloConta(c)} já existe.`); }
         this.run('INSERT INTO _usuarios (usuario, host, criado_por) VALUES (?, ?, ?)', [c.u, c.h, 'tecnico']);
         this.meta('criou_usuario', 1);
-        return ok(`Conta ${this.rotuloConta(c)} criada, sem nenhum privilégio. Nesta demonstração a senha não é guardada; nunca use uma senha real em exercícios.`);
+        return ok(`Conta ${this.rotuloConta(c)} criada, sem nenhum privilégio. Nesta versão web a senha não é guardada; nunca use uma senha real em exercícios.`);
       }
       if ((m = s.match(new RegExp('^DROP\\s+USER\\s+(IF\\s+EXISTS\\s+)?' + CONTA + '$', 'i')))) {
         const c = this.contaDe(m[2], m[3]);
@@ -668,9 +668,9 @@
         let privs = m[2].toUpperCase().split(',').map(x => x.trim().replace(/\s+/g, ' '));
         if (privs.length === 1 && /^ALL( PRIVILEGES)?$/.test(privs[0])) privs = PRIV_VALIDOS.slice();
         const inval = privs.find(x => !PRIV_VALIDOS.includes(x));
-        if (inval) throw new ErroSQL(1064, `Privilégio não suportado nesta demonstração: ${inval}. Use SELECT, INSERT, UPDATE, DELETE ou ALL.`);
+        if (inval) throw new ErroSQL(1064, `Privilégio não suportado nesta versão web: ${inval}. Use SELECT, INSERT, UPDATE, DELETE ou ALL.`);
         let obj = m[3].replace(/`/g, '');
-        if (/\*/.test(obj)) throw new ErroSQL(1044, 'Nesta demonstração os privilégios são concedidos por tabela ou visão, nunca para o banco inteiro (princípio do menor privilégio).');
+        if (/\*/.test(obj)) throw new ErroSQL(1044, 'Nesta versão web os privilégios são concedidos por tabela ou visão, nunca para o banco inteiro (princípio do menor privilégio).');
         if (obj.includes('.')) obj = obj.split('.').pop();
         obj = obj.toLowerCase();
         if (op === 'GRANT' && !this.existeConta(c)) throw new ErroSQL(1410, `A conta ${this.rotuloConta(c)} não existe. Crie antes com CREATE USER.`);

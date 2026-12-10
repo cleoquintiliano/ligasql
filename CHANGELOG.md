@@ -2,6 +2,15 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.4.1] - 2026-12-09
+
+**Missões consultáveis, larguras ajustáveis e autoria.** Missões concluídas podem ser revistas, as três áreas da tela têm largura ajustável e a autoria aparece no jogo.
+
+- Botão Rever missão: situação, conceito, desafio, previsão e uma solução possível das missões concluídas.
+- Divisórias para ajustar a largura das áreas de missões, terminal e painel (mouse e teclado), salvas no navegador.
+- Autoria de Cléo Quintiliano F. de Brito no jogo, no guia para imprimir e no relatório.
+- A palavra demonstração sai do cabeçalho.
+
 ## [0.4.0] - 2026-12-09
 
 **Cinco categorias de comandos SQL.** O percurso passa a seguir as cinco categorias (DDL, DML, DQL, DCL, TCL), com diagnóstico de pré-requisitos, DCL e TCL reais no jogo e guia de comandos.
@@ -51,6 +60,7 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.4.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.1
 [0.4.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.0
 [0.3.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.3.0
 [0.2.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.2.0

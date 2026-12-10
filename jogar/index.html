@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Liga SQL: gestão de clubes com SQL (demonstração)</title>
-  <meta name="description" content="Jogo educacional de gestão de clubes de futebol em que todas as decisões são comandos SQL. Demonstração que roda no navegador.">
+  <title>Liga SQL: gestão de clubes com SQL</title>
+  <meta name="author" content="Cléo Quintiliano F. de Brito">
+  <meta name="description" content="Jogo educacional de gestão de clubes de futebol em que todas as decisões são comandos SQL. Roda no navegador. Autor: Cléo Quintiliano F. de Brito.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231F5E3B'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23F6F8F3' stroke-width='2'/%3E%3Cpath d='M16 3v26' stroke='%23F6F8F3' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -12,7 +13,7 @@
   <header class="placar">
     <div class="marca">
       <span class="marca-nome">Liga SQL</span>
-      <span class="marca-sub">demonstração v0.4</span>
+      <span class="marca-sub">v0.4.1</span>
     </div>
     <div class="placar-clube" id="placarClube"></div>
     <dl class="placar-dados">
@@ -30,13 +31,14 @@
   </header>
 
   <main class="mesa">
-    <aside class="missoes" aria-labelledby="tituloMissoes">
+    <aside class="missoes" id="areaMissoes" aria-labelledby="tituloMissoes">
       <div class="missoes-topo">
         <h2 id="tituloMissoes">Missões</h2>
         <p class="progresso" id="progresso"></p>
       </div>
       <div class="lista-missoes" id="listaMissoes"></div>
     </aside>
+    <div class="divisor" data-lado="m" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="areaMissoes" aria-label="Ajustar a largura da área de missões" title="Arraste para ajustar a largura. Com o teclado: setas. Duplo clique volta ao padrão."></div>
 
     <section class="terminal" aria-labelledby="tituloTerminal">
       <div class="editor">
@@ -53,7 +55,8 @@
       <div class="saida" id="saida" role="log" aria-live="polite" aria-label="Resultados dos comandos"></div>
     </section>
 
-    <aside class="painel" aria-label="Painel do clube">
+    <div class="divisor" data-lado="p" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="areaPainel" aria-label="Ajustar a largura do painel do clube" title="Arraste para ajustar a largura. Com o teclado: setas. Duplo clique volta ao padrão."></div>
+    <aside class="painel" id="areaPainel" aria-label="Painel do clube">
       <div class="abas" role="tablist">
         <button role="tab" id="aba-clube" aria-controls="painel-clube" aria-selected="true">Clube</button>
         <button role="tab" id="aba-partida" aria-controls="painel-partida" aria-selected="false" tabindex="-1">Partida</button>
@@ -139,10 +142,12 @@
   </dialog>
 
   <dialog id="dlgSobre" aria-labelledby="tituloSobre">
-    <h2 id="tituloSobre">Sobre esta demonstração</h2>
+    <h2 id="tituloSobre">Sobre a Liga SQL</h2>
+    <p class="autoria">Versão 0.4.1. Autor: <strong>Cléo Quintiliano F. de Brito</strong>, professor de Computação e mestrando em Ensino de Computação (ProfComp/UENP).</p>
     <p>A Liga SQL é um jogo de gestão de clubes de futebol em que toda decisão é um comando SQL: fundar o clube, contratar, escalar, definir o preço do ingresso e analisar as partidas.</p>
-    <p>Na versão completa, o banco é MySQL num servidor da escola, com um usuário e permissões para cada estudante. Como o GitHub Pages só hospeda arquivos estáticos, esta demonstração usa o SQLite rodando dentro do próprio navegador. Os comandos mais usados do MySQL são adaptados automaticamente (<code>AUTO_INCREMENT</code>, <code>ENUM</code>, <code>SHOW TABLES</code>, <code>DESCRIBE</code>, <code>CREATE DATABASE</code>, <code>START TRANSACTION</code>).</p>
-    <p>A versão 0.4 organiza o percurso nas cinco categorias de comandos SQL, nesta ordem: DDL (definição de dados), DML (manipulação de dados), DQL (consulta de dados), DCL (controle de acesso) e TCL (controle de transações), precedidas de um diagnóstico dos pré-requisitos. Cada comando executado mostra a sua categoria, e a aba Guia reúne a definição de cada categoria, a sintaxe dos comandos, exemplos e erros comuns, com referências. O guia também tem uma <a href="guia.html" target="_blank" rel="noopener">versão para imprimir</a>.</p>
+    <p>Na versão completa, o banco é MySQL num servidor da escola, com um usuário e permissões para cada estudante. Como o GitHub Pages só hospeda arquivos estáticos, esta versão web usa o SQLite rodando dentro do próprio navegador. Os comandos mais usados do MySQL são adaptados automaticamente (<code>AUTO_INCREMENT</code>, <code>ENUM</code>, <code>SHOW TABLES</code>, <code>DESCRIBE</code>, <code>CREATE DATABASE</code>, <code>START TRANSACTION</code>).</p>
+    <p>Desde a versão 0.4, o jogo organiza o percurso nas cinco categorias de comandos SQL, nesta ordem: DDL (definição de dados), DML (manipulação de dados), DQL (consulta de dados), DCL (controle de acesso) e TCL (controle de transações), precedidas de um diagnóstico dos pré-requisitos. Cada comando executado mostra a sua categoria, e a aba Guia reúne a definição de cada categoria, a sintaxe dos comandos, exemplos e erros comuns, com referências. O guia também tem uma <a href="guia.html" target="_blank" rel="noopener">versão para imprimir</a>.</p>
+    <p>Na versão 0.4.1, as missões concluídas podem ser abertas de novo para revisão (botão Rever missão), e as três áreas da tela (missões, terminal e painel) têm a largura ajustável: arraste as divisórias entre elas ou use as setas do teclado com a divisória selecionada.</p>
     <p>Contas e privilégios (DCL) são simulados: as senhas não são guardadas. Os procedimentos armazenados (CALL) continuam disponíveis como tema avançado.</p>
     <p>Seus dados ficam apenas neste navegador. Nada é enviado para servidor algum, não há cadastro e não há anúncios. Clubes, jogadores e patrocinadores são fictícios.</p>
     <p class="creditos">Créditos: sql.js (licença MIT); contornos dos continentes do Natural Earth (domínio público) via world-atlas; fontes Barlow e JetBrains Mono (SIL Open Font License).</p>

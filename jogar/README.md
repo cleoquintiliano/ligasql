@@ -1,8 +1,17 @@
-# Liga SQL: gestão de clubes com SQL (demonstração v0.4)
+# Liga SQL: gestão de clubes com SQL (v0.4.1)
+
+Autor: Cléo Quintiliano F. de Brito
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
-Esta é uma versão de demonstração que roda inteira no navegador e pode ser publicada no GitHub Pages. Público-alvo: estudantes dos cursos técnicos em Desenvolvimento de Sistemas e em Informática para Internet.
+Esta versão roda inteira no navegador e pode ser publicada no GitHub Pages. Público-alvo: estudantes dos cursos técnicos em Desenvolvimento de Sistemas e em Informática para Internet.
+
+## Novidades da versão 0.4.1
+
+* Missões concluídas podem ser abertas de novo (Rever missão): situação, conceito, desafio, resposta da previsão e uma solução possível, com botão para copiar ao terminal.
+* As três áreas (missões, terminal e painel) têm largura ajustável. Basta arrastar as divisórias; com o teclado, selecione a divisória com Tab e use as setas (Shift acelera, Home ou duplo clique volta ao padrão). A largura escolhida fica salva no navegador. Em telas estreitas o layout responsivo continua igual.
+* Autoria indicada no jogo, no guia para imprimir e no relatório de aprendizagem.
+* A palavra "demonstração" saiu do cabeçalho.
 
 ## Novidades da versão 0.4
 
@@ -67,7 +76,7 @@ A versão 0.2 aproxima o jogo da sequência didática de três aulas:
 - **Aba Diário** com progresso, estatísticas, erros por código e um **relatório para o professor** (.txt) com tempos, dicas, previsões, reflexões e o registro de comandos.
 - **Identificação por apelido e código da turma**, sem dados pessoais.
 
-## O que a demonstração tem
+## O que esta versão web tem
 
 - **28 missões** em seis módulos: diagnóstico de pré-requisitos, DDL, DML, DQL, DCL e TCL (veja a tabela acima).
 - **Fundação do clube pelo CREATE:** o estudante cria as tabelas `clube` e `estadio` seguindo o estatuto da federação. A federação confere a estrutura (chave primária, colunas obrigatórias, chave estrangeira, CHECK) e os dados a cada comando, mostra as pendências assim que o clube e o estádio são inseridos e aprova o registro automaticamente quando não há nenhuma.
@@ -80,7 +89,7 @@ A versão 0.2 aproxima o jogo da sequência didática de três aulas:
 
 ## Diferenças em relação à versão completa
 
-| Versão completa (documento de design) | Esta demonstração |
+| Versão completa (documento de design) | Esta versão web |
 | --- | --- |
 | MySQL num servidor da escola | SQLite dentro do navegador (sql.js) |
 | Um usuário MySQL por estudante, com `GRANT` reais | Contas e privilégios simulados pelo jogo (`CREATE USER`, `GRANT`, `REVOKE`, `SHOW GRANTS`) |

@@ -19,7 +19,7 @@
         { cmd: 'ALTER TABLE', para: 'Muda a estrutura de uma tabela que já existe.',
           sintaxe: 'ALTER TABLE tabela ADD COLUMN coluna TIPO [restrições];\nALTER TABLE tabela RENAME COLUMN antiga TO nova;\nALTER TABLE tabela DROP COLUMN coluna;',
           exemplo: "ALTER TABLE clube ADD COLUMN mascote VARCHAR(40) DEFAULT 'a definir';",
-          nota: 'MODIFY e CHANGE existem no MySQL, mas não na versão de demonstração (SQLite).' },
+          nota: 'MODIFY e CHANGE existem no MySQL, mas não nesta versão web (SQLite).' },
         { cmd: 'DROP TABLE', para: 'Apaga a tabela inteira: estrutura e dados.', sintaxe: 'DROP TABLE [IF EXISTS] tabela;', exemplo: 'DROP TABLE rascunho;', nota: 'Não há confirmação nem lixeira. Uma tabela referenciada por chave estrangeira não pode ser apagada antes da tabela que depende dela.' }
       ],
       extras: {
@@ -107,7 +107,7 @@
       fontes: 'ELMASRI; NAVATHE, 2011; RAMAKRISHNAN; GEHRKE, 2003; SALTZER; SCHROEDER, 1975',
       noJogo: 'Proteger o clube: criar contas para a imprensa e o olheiro, dar a cada uma só o que precisa e entender por que o técnico não vê o diagnóstico de uma lesão.',
       comandos: [
-        { cmd: 'CREATE USER', para: 'Cria uma conta de usuário.', sintaxe: "CREATE USER 'usuario'@'localhost' IDENTIFIED BY 'senha';", exemplo: "CREATE USER 'imprensa'@'localhost' IDENTIFIED BY 'troque-esta-senha';", nota: 'Nesta demonstração a senha não é guardada. Nunca use uma senha real em exercícios.' },
+        { cmd: 'CREATE USER', para: 'Cria uma conta de usuário.', sintaxe: "CREATE USER 'usuario'@'localhost' IDENTIFIED BY 'senha';", exemplo: "CREATE USER 'imprensa'@'localhost' IDENTIFIED BY 'troque-esta-senha';", nota: 'Nesta versão web a senha não é guardada. Nunca use uma senha real em exercícios.' },
         { cmd: 'GRANT', para: 'Concede privilégios sobre uma tabela ou visão.', sintaxe: "GRANT privilégio1[, privilégio2, ...]\nON tabela_ou_visao\nTO 'usuario'@'localhost'\n[WITH GRANT OPTION];", exemplo: "GRANT SELECT ON v_classificacao TO 'imprensa'@'localhost';", nota: 'WITH GRANT OPTION permite que o usuário repasse o privilégio a outros. Use com cuidado.' },
         { cmd: 'REVOKE', para: 'Retira privilégios.', sintaxe: "REVOKE privilégio1[, privilégio2, ...]\nON tabela_ou_visao\nFROM 'usuario'@'localhost';", exemplo: "REVOKE SELECT ON v_classificacao FROM 'imprensa'@'localhost';" },
         { cmd: 'SHOW GRANTS', para: 'Lista os privilégios de uma conta.', sintaxe: "SHOW GRANTS FOR 'usuario'@'localhost';", exemplo: "SHOW GRANTS FOR 'imprensa'@'localhost';", nota: 'SHOW é utilitário do MySQL; a visão v_permissoes permite consultar os privilégios com SELECT.' },

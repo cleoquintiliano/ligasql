@@ -71,7 +71,7 @@
 
   // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
   const CHAVE_DIARIO = 'liga-sql-diario-v4';
-  const VERSAO = '0.4';
+  const VERSAO = '0.4.1';
   const NOME_CAT = { UTIL: 'utilitário', CALL: 'procedimento' };
   const SIGNIFICADO_ERRO = {
     1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
@@ -249,6 +249,24 @@
     return h + '</div>';
   }
 
+  // v0.4.1: missões concluídas continuam consultáveis (situação, conceito, desafio, resposta e uma solução possível)
+  const abertas = new Set();
+  function htmlMissaoRevisao(m, i) {
+    const r = reg(m.id);
+    let h = `<div class="m-corpo"><p class="m-situacao">${esc(m.situacao)}</p>`;
+    if (m.conceito) h += `<p><strong>Conceito.</strong> ${esc(m.conceito)}</p>`;
+    h += `<p><strong>Desafio.</strong> ${esc(m.desafio)}</p>`;
+    if (m.previsao) {
+      const p = m.previsao, resp = r.previsao;
+      h += `<div class="revisao-prev"><p><strong>${m.diagnostico ? 'Pergunta' : 'Previsão'}.</strong> ${esc(p.pergunta)}</p>`;
+      if (resp) h += `<p>Sua resposta: ${esc(p.opcoes[resp.escolha])} (${resp.correta ? 'correta' : 'diferente da esperada'}).</p>`;
+      h += `<p>Resposta esperada: ${esc(p.opcoes[p.correta])}. ${esc(p.explicacao)}</p></div>`;
+    }
+    if (m.apoio) h += `<div class="apoio"><p>${esc(m.apoio.texto)}</p><pre>${esc(m.apoio.sql)}</pre><button type="button" data-acao="apoio" data-i="${i}">Copiar para o terminal</button></div>`;
+    if (m.dicas && m.dicas[2]) h += `<p class="m-dica-rotulo">Uma solução possível</p><pre>${esc(m.dicas[2])}</pre><div class="m-botoes"><button type="button" data-acao="copiar-solucao" data-i="${i}">Copiar para o terminal</button></div>`;
+    return h + '</div>';
+  }
+
   function htmlCabecalhoCapitulo(c) {
     const cat = GUIA.CATEGORIAS[c.sigla];
     if (!cat) return `<div class="cap-topo"><span class="cat cat-pre">PRÉ</span><div><h3>${esc(c.titulo)}</h3><p class="cap-foco">${esc(c.foco)}</p></div></div>
@@ -281,6 +299,9 @@
       const itens = ms.map(m => {
         const i = MISSOES.indexOf(m); n++;
         const estado = concluidas.has(m.id) ? 'feita' : i === atual ? 'atual' : 'futura';
+        if (estado === 'feita') {
+          return `<li class="feita" data-n="${n}"><details class="m-revisao" data-id="${esc(m.id)}"${abertas.has(m.id) ? ' open' : ''}><summary><span class="m-comando">${esc(m.comando)}</span><span class="m-titulo">${esc(m.titulo)}</span><span class="m-rever">Rever missão</span></summary>${htmlMissaoRevisao(m, i)}</details></li>`;
+        }
         return `<li class="${estado}" data-n="${n}"${estado === 'atual' ? ' aria-current="step"' : ''}><span class="m-comando">${esc(m.comando)}</span><span class="m-titulo">${esc(m.titulo)}</span>${estado === 'atual' ? htmlMissaoAtual(m, i) : ''}</li>`;
       }).join('');
       return `<section class="capitulo${completo ? ' completo' : ''}">${htmlCabecalhoCapitulo(c)}<ol>${itens}</ol>${completo ? htmlReflexao(c) : ''}</section>`;
@@ -295,11 +316,17 @@
     } else if (f) f.remove();
   }
 
+  $('listaMissoes').addEventListener('toggle', e => {
+    const d = e.target; if (!d.matches || !d.matches('details.m-revisao')) return;
+    if (d.open) abertas.add(d.dataset.id); else abertas.delete(d.dataset.id);
+  }, true);
+
   $('listaMissoes').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.acao === 'guia') { mostrarAba('guia'); mostrarGuia(b.dataset.cat); return; }
     const i = Number(b.dataset.i), m = MISSOES[i];
     if (b.dataset.acao === 'apoio') { const t = $('sql'); t.value = m.apoio.sql; t.focus(); return; }
+    if (b.dataset.acao === 'copiar-solucao') { const t = $('sql'); t.value = m.dicas[2]; t.focus(); return; }
     if (b.dataset.acao === 'dica') { const r = reg(m.id); if (!r.inicio) r.inicio = agora(); r.dicas = Math.min(3, r.dicas + 1); salvarDiario(); renderMissoes(); }
     if (b.dataset.acao === 'copiar') { const r = reg(m.id); const t = $('sql'); t.value = m.dicas[Math.min(2, r.dicas - 1)]; t.focus(); }
     if (b.dataset.acao === 'prever') {
@@ -371,6 +398,7 @@
   function gerarRelatorio() {
     const e = estatisticas(), L = [];
     L.push(`LIGA SQL v${VERSAO}: RELATÓRIO DE APRENDIZAGEM`);
+    L.push('Jogo educacional de autoria de Cléo Quintiliano F. de Brito');
     L.push(`Apelido: ${diario.apelido || '-'} | Turma: ${diario.turma || '-'} | Gerado em: ${fmtHora(agora())} | Início: ${fmtHora(diario.inicio)}`);
     L.push(`Clube: ${jogo.metaNum('registrado') === 1 ? jogo.resumo().clube.nome : 'não registrado'} | Temporada ${jogo.metaNum('temporada')}, rodada ${jogo.metaNum('rodada')}`);
     L.push('', `PROGRESSO: ${concluidas.size} de ${MISSOES.length} missões`);
@@ -812,7 +840,9 @@
     atualizarTudo(); mostrarAba('clube');
   });
   $('btnSobre').addEventListener('click', () => $('dlgSobre').showModal());
-  window.addEventListener('resize', () => { if (!$('painel-mapa').hidden) renderMapa(jogo.resumo()); desenharCampo(); });
+  const redesenhar = () => { if (!$('painel-mapa').hidden) renderMapa(jogo.resumo()); desenharCampo(); };
+  window.addEventListener('resize', redesenhar);
+  window.addEventListener('larguras', () => { clearTimeout(redesenhar.t); redesenhar.t = setTimeout(redesenhar, 120); });
 
   function boasVindas() {
     adicionarBloco(null, `<p class="msg boas-vindas"><strong>Bem-vindo à Liga SQL.</strong> Você vai fundar um clube de futebol e administrá-lo só com comandos SQL. O percurso segue as cinco categorias de comandos, nesta ordem: DDL (definir a estrutura), DML (manipular os dados), DQL (consultar), DCL (controlar o acesso) e TCL (controlar transações). Comece pelo diagnóstico à esquerda. Cada comando que você executar mostra a sua categoria, e a aba Guia traz a sintaxe de todos eles. Execute com Ctrl + Enter.</p>`);
@@ -832,4 +862,63 @@
   }).catch(e => {
     saida().innerHTML = `<p class="msg erro">Não foi possível carregar o banco de dados no navegador (${esc(e.message || e)}). Se você abriu o arquivo direto do computador, publique no GitHub Pages ou use um servidor local, como explicado no README.</p>`;
   });
+
+  // ---------- v0.4.1: largura ajustável das três áreas ----------
+  (function larguras() {
+    const mesa = document.querySelector('.mesa');
+    const CHAVE_L = 'liga-sql-larguras';
+    const PADRAO = { m: 300, p: 380 };
+    const MIN = { m: 220, p: 280, t: 360 };
+    let L = Object.assign({}, PADRAO);
+    try { Object.assign(L, JSON.parse(localStorage.getItem(CHAVE_L)) || {}); } catch (e) { /* sem armazenamento */ }
+    const largo = () => window.matchMedia('(min-width: 1181px)').matches;
+    function limitar() {
+      const total = mesa.clientWidth - 12;
+      L.m = Math.max(MIN.m, Math.min(L.m, total - MIN.t - MIN.p));
+      L.p = Math.max(MIN.p, Math.min(L.p, total - MIN.t - L.m));
+    }
+    function aplicar(guardar) {
+      if (!largo()) return;
+      limitar();
+      mesa.style.setProperty('--larg-missoes', L.m + 'px');
+      mesa.style.setProperty('--larg-painel', L.p + 'px');
+      document.querySelectorAll('.divisor').forEach(d => {
+        const k = d.dataset.lado;
+        d.setAttribute('aria-valuenow', String(Math.round(L[k])));
+        d.setAttribute('aria-valuemin', String(MIN[k]));
+      });
+      if (guardar) { try { localStorage.setItem(CHAVE_L, JSON.stringify(L)); } catch (e) { /* sem armazenamento */ } }
+      window.dispatchEvent(new CustomEvent('larguras'));
+    }
+    document.querySelectorAll('.divisor').forEach(d => {
+      const k = d.dataset.lado; // 'm' = missões (à esquerda), 'p' = painel (à direita)
+      d.addEventListener('pointerdown', e => {
+        if (!largo()) return;
+        e.preventDefault();
+        d.setPointerCapture(e.pointerId);
+        const x0 = e.clientX, v0 = L[k];
+        document.body.classList.add('arrastando');
+        const mover = ev => { const dx = ev.clientX - x0; L[k] = k === 'm' ? v0 + dx : v0 - dx; aplicar(false); };
+        const soltar = () => {
+          d.removeEventListener('pointermove', mover); d.removeEventListener('pointerup', soltar); d.removeEventListener('pointercancel', soltar);
+          document.body.classList.remove('arrastando'); aplicar(true);
+        };
+        d.addEventListener('pointermove', mover); d.addEventListener('pointerup', soltar); d.addEventListener('pointercancel', soltar);
+      });
+      d.addEventListener('keydown', e => {
+        const passo = e.shiftKey ? 64 : 16;
+        let delta = 0;
+        if (e.key === 'ArrowLeft') delta = -passo;
+        else if (e.key === 'ArrowRight') delta = passo;
+        else if (e.key === 'Home' || e.key === 'Enter') { L[k] = PADRAO[k]; aplicar(true); e.preventDefault(); return; }
+        else return;
+        e.preventDefault();
+        L[k] += k === 'm' ? delta : -delta;
+        aplicar(true);
+      });
+      d.addEventListener('dblclick', () => { L[k] = PADRAO[k]; aplicar(true); });
+    });
+    window.addEventListener('resize', () => aplicar(false));
+    aplicar(false);
+  })();
 })();
