@@ -403,7 +403,9 @@
       const leitura = /^\s*(SELECT|SHOW|DESCRIBE|DESC|EXPLAIN|WITH)\b/i;
       if (!this.partida && !this.txAberta && partes.some(p => !leitura.test(p))) {
         this.pilhaDesfazer.push(this.exportar());
-        if (this.pilhaDesfazer.length > 15) this.pilhaDesfazer.shift();
+        this.rotulosDesfazer = this.rotulosDesfazer || [];
+        this.rotulosDesfazer.push(texto.trim());
+        if (this.pilhaDesfazer.length > 15) { this.pilhaDesfazer.shift(); this.rotulosDesfazer.shift(); }
       }
       for (const p of partes) {
         try {
@@ -423,10 +425,17 @@
       return saida;
     }
 
+    // Texto do comando que o próximo Desfazer vai reverter (para a confirmação).
+    proximoDesfazer() {
+      if (this.partida || this.txAberta || !this.pilhaDesfazer.length) return null;
+      return (this.rotulosDesfazer || [])[this.rotulosDesfazer.length - 1] || '(comando anterior)';
+    }
+
     desfazer() {
       if (this.partida) return 'Não dá para desfazer durante uma partida.';
       if (this.txAberta) return 'Há uma transação aberta: para desfazer o que foi feito nela, use ROLLBACK.';
       const b = this.pilhaDesfazer.pop();
+      if (this.rotulosDesfazer) this.rotulosDesfazer.pop();
       if (!b) return 'Não há nada para desfazer.';
       this.db.close();
       this.db = new this.SQL.Database(b);

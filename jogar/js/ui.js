@@ -71,7 +71,7 @@
 
   // ---------- diário de aprendizagem (registro local para estudante e professor) ----------
   const CHAVE_DIARIO = 'liga-sql-diario-v4';
-  const VERSAO = '0.5';
+  const VERSAO = '0.5.1';
   const NOME_CAT = { UTIL: 'utilitário', CALL: 'procedimento' };
   const SIGNIFICADO_ERRO = {
     1007: 'banco já existe', 1048: 'coluna NOT NULL sem valor', 1049: 'banco desconhecido', 1050: 'tabela já existe',
@@ -526,8 +526,59 @@
       <table class="tabela-painel"><thead><tr><th class="num">#</th><th>Clube</th><th class="num">Pts</th><th class="num">J</th><th class="num">SG</th></tr></thead><tbody>${cls}</tbody></table>
       <h3 class="subtitulo">Últimos lançamentos</h3>
       <table class="tabela-painel"><tbody>${lanc}</tbody></table>
-      <p class="nota" style="margin-top:8px">O extrato completo está em <code>SELECT * FROM v_extrato;</code></p>`;
+      <p class="nota" style="margin-top:8px"><button type="button" class="botao-claro" data-acao="extrato">Ver o extrato completo</button> Todo o histórico financeiro, com filtros e totais, para embasar as próximas decisões.</p>`;
   }
+
+  // ---------- v0.5.1: extrato completo ----------
+  const filtroExtrato = { temporada: '', tipo: '' };
+  function renderExtrato() {
+    const todos = jogo.q('SELECT id, temporada, rodada, tipo, valor, descricao FROM v_extrato');
+    let acum = 0; for (const l of todos) { acum += l.valor; l.saldo = acum; }
+    const temporadas = [...new Set(todos.map(l => l.temporada))];
+    const tipos = [...new Set(todos.map(l => l.tipo))].sort();
+    const f = todos.filter(l => (!filtroExtrato.temporada || String(l.temporada) === filtroExtrato.temporada) && (!filtroExtrato.tipo || l.tipo === filtroExtrato.tipo));
+    const entradas = f.filter(l => l.valor > 0).reduce((a, l) => a + l.valor, 0), saidas = f.filter(l => l.valor < 0).reduce((a, l) => a + l.valor, 0);
+    const porTipo = {}; for (const l of f) { const t = porTipo[l.tipo] || (porTipo[l.tipo] = { n: 0, total: 0 }); t.n++; t.total += l.valor; }
+    const conds = []; if (filtroExtrato.temporada) conds.push(`temporada = ${Number(filtroExtrato.temporada)}`); if (filtroExtrato.tipo) conds.push(`tipo = '${filtroExtrato.tipo.replace(/'/g, "''")}'`);
+    const where = conds.length ? `\nWHERE ${conds.join(' AND ')}` : '';
+    const sqlLista = `SELECT temporada, rodada, tipo, valor, descricao\nFROM v_extrato${where}\nORDER BY id;`;
+    const sqlResumo = `SELECT tipo, COUNT(*) AS lancamentos, SUM(valor) AS total\nFROM v_extrato${where}\nGROUP BY tipo\nORDER BY total;`;
+    const opt = (v, rot, atual) => `<option value="${esc(String(v))}"${String(atual) === String(v) ? ' selected' : ''}>${esc(rot)}</option>`;
+    $('extratoCorpo').innerHTML = `
+      <div class="ext-filtros">
+        <label>Temporada <select id="extTemp">${opt('', 'todas', filtroExtrato.temporada)}${temporadas.map(t => opt(t, String(t), filtroExtrato.temporada)).join('')}</select></label>
+        <label>Tipo <select id="extTipo">${opt('', 'todos', filtroExtrato.tipo)}${tipos.map(t => opt(t, t, filtroExtrato.tipo)).join('')}</select></label>
+        <span class="nota">${f.length} de ${todos.length} lançamentos</span>
+      </div>
+      <dl class="fichas ext-fichas">
+        <div><dt>Entradas</dt><dd>${moeda(entradas)}</dd></div>
+        <div><dt>Saídas</dt><dd class="valor-neg">${moeda(saidas)}</dd></div>
+        <div><dt>Resultado do período</dt><dd class="${entradas + saidas < 0 ? 'valor-neg' : ''}">${moeda(entradas + saidas)}</dd></div>
+        <div><dt>Saldo atual</dt><dd class="${acum < 0 ? 'valor-neg' : ''}">${moeda(acum)}</dd></div>
+      </dl>
+      <div class="ext-grade">
+        <section><h3 class="subtitulo">Por tipo</h3>
+          <table class="tabela-painel"><thead><tr><th>Tipo</th><th class="num">Lanç.</th><th class="num">Total</th></tr></thead>
+          <tbody>${Object.entries(porTipo).sort((a, b) => a[1].total - b[1].total).map(([t, v]) => `<tr><td>${esc(t)}</td><td class="num">${v.n}</td><td class="num ${v.total < 0 ? 'valor-neg' : ''}">${moeda(v.total)}</td></tr>`).join('') || '<tr><td colspan="3">Nenhum lançamento.</td></tr>'}</tbody></table>
+        </section>
+        <section><h3 class="subtitulo">Consultas equivalentes</h3>
+          <p class="nota">É assim que se chega a estes números pelo terminal. O jogo só mostra; quem pergunta ao banco é você.</p>
+          <pre>${esc(sqlLista)}</pre><button type="button" class="botao-claro" data-acao="ext-sql" data-sql="${esc(sqlLista)}">Levar para o terminal</button>
+          <pre>${esc(sqlResumo)}</pre><button type="button" class="botao-claro" data-acao="ext-sql" data-sql="${esc(sqlResumo)}">Levar para o terminal</button>
+        </section>
+      </div>
+      <h3 class="subtitulo">Lançamentos</h3>
+      <div class="ext-lista"><table class="tabela-painel"><thead><tr><th class="num">Temp.</th><th class="num">Rod.</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th><th class="num">Saldo após</th></tr></thead>
+        <tbody>${f.slice().reverse().map(l => `<tr><td class="num">${l.temporada ?? ''}</td><td class="num">${l.rodada ?? ''}</td><td>${esc(l.tipo)}</td><td>${esc(l.descricao || '')}</td><td class="num ${l.valor < 0 ? 'valor-neg' : ''}">${moeda(l.valor)}</td><td class="num ${l.saldo < 0 ? 'valor-neg' : ''}">${moeda(l.saldo)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="nota">Do mais recente para o mais antigo. "Saldo após" é o saldo acumulado depois de cada lançamento.</p>`;
+    $('extTemp').addEventListener('change', e => { filtroExtrato.temporada = e.target.value; renderExtrato(); $('extTemp').focus(); });
+    $('extTipo').addEventListener('change', e => { filtroExtrato.tipo = e.target.value; renderExtrato(); $('extTipo').focus(); });
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-acao="extrato"],[data-acao="ext-sql"]'); if (!b) return;
+    if (b.dataset.acao === 'extrato') { renderExtrato(); $('dlgExtrato').showModal(); return; }
+    $('dlgExtrato').close(); $('sql').value = b.dataset.sql; $('sql').focus();
+  });
 
   // ---------- v0.5: diagrama das tabelas do estudante ----------
   const chaveLig = l => `${l.de}.${l.coluna}>${l.para}.${l.colunaPara}`;
@@ -554,14 +605,17 @@
     const d = $('diagrama'); if (d) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
 
-  function renderDiagrama() {
-    const alvo = $('diagrama'); if (!alvo) return;
-    const { tabelas, ligacoes } = jogo.relacionamentos();
-    if (!tabelas.length) {
-      alvo.innerHTML = '<p class="nota">Quando você criar tabelas, elas aparecem aqui. Cada FOREIGN KEY vira uma ligação entre duas tabelas, como no Diagrama Entidade-Relacionamento.</p>';
-      return;
-    }
-    // Profundidade: tabelas referenciadas ficam em cima; as que dependem delas, embaixo.
+  // v0.5.1: diagrama no estilo do MySQL Workbench (modelo EER): cabeçalho colorido, ícones de chave
+  // e losangos nas colunas, seção Indexes, linhas ortogonais com notação pé de galinha, tabelas que
+  // podem ser arrastadas (as posições ficam salvas no navegador).
+  const CHAVE_EER = 'liga-sql-eer';
+  let posEER = {};
+  try { posEER = JSON.parse(localStorage.getItem(CHAVE_EER)) || {}; } catch (e) { posEER = {}; }
+  const medidor = document.createElement('canvas').getContext('2d');
+  function larguraTexto(t, fonte) { medidor.font = fonte; return medidor.measureText(t).width; }
+  const tipoWB = (t, mundo) => { let x = String(t || '').toUpperCase(); if (!mundo && x === 'INTEGER') x = 'INT'; return x || 'TEXT'; };
+
+  function layoutEER(tabelas, ligacoes) {
     const prof = {}; const visit = (t, pilha = new Set()) => {
       if (prof[t] !== undefined) return prof[t];
       if (pilha.has(t)) return 0; pilha.add(t);
@@ -569,48 +623,133 @@
       return (prof[t] = refs.length ? Math.max(...refs) : 0);
     };
     tabelas.forEach(t => visit(t.nome));
-    const W = 200, LH = 17, TOPO = 24, GAPX = 26, GAPY = 34, MARG = 54;
-    const niveis = [...new Set(Object.values(prof))].sort((a, b) => a - b);
-    const pos = {}; let y = 8, largura = 0;
+    const FONTE = '12px Barlow, system-ui, sans-serif', FONTE_B = '600 12.5px Barlow, system-ui, sans-serif';
+    const LH = 18, CAB = 26, IDX = 20;
+    const caixas = {};
+    const colunasX = {};
+    for (const t of tabelas) {
+      const mundo = t.dono === 'mundo';
+      const w = Math.max(150, larguraTexto(t.nome, FONTE_B) + 48, ...t.colunas.map(c => larguraTexto(`${c.nome} ${tipoWB(c.tipo, mundo)}`, FONTE) + 44));
+      caixas[t.nome] = { t, w: Math.ceil(w), h: CAB + LH * t.colunas.length + 6 + IDX, mundo };
+    }
+    const niveis = [...new Set(Object.values(prof))].sort((x, y) => x - y);
+    let x = 24;
     for (const n of niveis) {
       const doNivel = tabelas.filter(t => prof[t.nome] === n);
-      let x = MARG, alt = 0;
-      for (const t of doNivel) {
-        const h = TOPO + LH * t.colunas.length + 6;
-        pos[t.nome] = { x, y, h, t };
-        x += W + GAPX; alt = Math.max(alt, h);
-      }
-      largura = Math.max(largura, x - GAPX + 8); y += alt + GAPY;
+      let y = 24, larg = 0;
+      for (const t of doNivel) { const c = caixas[t.nome]; c.ax = x; c.ay = y; y += c.h + 36; larg = Math.max(larg, c.w); }
+      colunasX[n] = x; x += larg + 90;
     }
-    const altura = y - GAPY + 10;
-    const linhaY = (nome, col) => { const p = pos[nome]; const i = Math.max(0, p.t.colunas.findIndex(c => c.nome.toLowerCase() === String(col).toLowerCase())); return p.y + TOPO + LH * i + LH / 2 + 1; };
-    let svg = `<svg viewBox="0 0 ${largura} ${altura}" width="100%" role="img" aria-labelledby="diagTit diagDesc" class="svg-diagrama" style="max-width:${largura}px">
-      <title id="diagTit">Diagrama das suas tabelas</title>
-      <desc id="diagDesc">${esc(tabelas.map(t => t.nome).join(', '))}. ${ligacoes.length ? esc(ligacoes.map(l => `${l.de}.${l.coluna} referencia ${l.para}.${l.colunaPara}`).join('; ')) : 'Ainda sem chaves estrangeiras.'}</desc>
-      <defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="seta"/></marker></defs>`;
-    ligacoes.forEach((l, k) => {
-      const a = pos[l.de], b = pos[l.para]; if (!a || !b) return;
-      const y0 = linhaY(l.de, l.coluna), y1 = linhaY(l.para, l.colunaPara);
-      const x0 = a.x, x1 = b.x, off = 26 + (k % 3) * 9;
-      const nova = ligacoesNovas.has(chaveLig(l)) ? ' nova' : '';
-      svg += `<path class="lig${nova}" pathLength="100" d="M${x0},${y0} C${x0 - off},${y0} ${x1 - off},${y1} ${x1 - 1},${y1}" marker-end="url(#seta)"/>
-        <text class="card" x="${x0 - 4}" y="${y0 - 5}" text-anchor="end">N</text><text class="card" x="${x1 - 10}" y="${y1 - 5}" text-anchor="end">1</text>`;
-    });
-    for (const p of Object.values(pos)) {
-      const mundo = p.t.dono === 'mundo';
-      svg += `<g class="caixa${mundo ? ' mundo' : ''}"><rect x="${p.x}" y="${p.y}" width="${W}" height="${p.h}" rx="5"/>
-        <rect class="cab" x="${p.x}" y="${p.y}" width="${W}" height="${TOPO - 4}" rx="5"/><rect class="cab" x="${p.x}" y="${p.y + 10}" width="${W}" height="${TOPO - 14}"/>
-        <text class="nome-t" x="${p.x + 8}" y="${p.y + 15}">${esc(p.t.nome)}${mundo ? ' (mundo)' : ''}</text>`;
-      p.t.colunas.forEach((c, i) => {
-        const yy = p.y + TOPO + LH * i + LH / 2 + 5;
-        const chave = c.pk ? 'PK' : c.fk ? 'FK' : '';
-        svg += `<text class="chave${c.pk ? ' pk' : ''}" x="${p.x + 8}" y="${yy}">${chave}</text><text class="col${c.pk ? ' pk' : ''}" x="${p.x + 30}" y="${yy}">${esc(c.nome)}${c.notnull && !c.pk ? '*' : ''}</text><text class="tipo-d" x="${p.x + W - 6}" y="${yy}" text-anchor="end">${esc(String(c.tipo).toLowerCase().slice(0, 12))}</text>`;
-      });
-      svg += '</g>';
-    }
-    svg += '</svg>';
-    alvo.innerHTML = svg + `<p class="legenda-diag"><strong>PK</strong> chave primária. <strong>FK</strong> chave estrangeira. <strong>*</strong> NOT NULL. A seta sai da chave estrangeira e aponta para a coluna que ela referencia; N e 1 indicam a cardinalidade. Tabelas marcadas como (mundo) já existiam no jogo.</p>`;
+    for (const c of Object.values(caixas)) { const sv = posEER[c.t.nome]; c.x = sv ? sv.x : c.ax; c.y = sv ? sv.y : c.ay; }
+    return { caixas, LH, CAB, IDX };
   }
+
+  function svgEER(dados) {
+    const { caixas, LH, CAB } = dados.layout;
+    const rowY = (c, nome) => { const i = Math.max(0, c.t.colunas.findIndex(k => k.nome.toLowerCase() === String(nome).toLowerCase())); return c.y + CAB + LH * i + LH / 2; };
+    let g = '';
+    // relacionamentos (atrás das tabelas)
+    dados.ligacoes.forEach((l, k) => {
+      const filho = caixas[l.de], pai = caixas[l.para]; if (!filho || !pai) return;
+      const y1 = rowY(filho, l.coluna), y2 = rowY(pai, l.colunaPara);
+      // lado de saída: o mais próximo entre as caixas
+      const paiDireita = pai.x + pai.w / 2 > filho.x + filho.w / 2;
+      const x1 = paiDireita ? filho.x + filho.w : filho.x;
+      const x2 = paiDireita ? pai.x : pai.x + pai.w;
+      const s1 = paiDireita ? 1 : -1, s2 = -s1;
+      const xa = x1 + s1 * 22, xb = x2 + s2 * 22;
+      let mx = (xa + xb) / 2;
+      if ((paiDireita && xb < xa) || (!paiDireita && xb > xa)) mx = paiDireita ? Math.max(xa, xb) + 10 + k * 6 : Math.min(xa, xb) - 10 - k * 6;
+      const d = `M${x1},${y1} H${xa} H${mx} V${y2} H${xb} H${x2}`;
+      const nova = ligacoesNovas.has(chaveLig(l)) ? ' nova' : '';
+      const fkCol = filho.t.colunas.find(c => c.nome.toLowerCase() === l.coluna.toLowerCase());
+      const opcional = !(fkCol && fkCol.notnull);
+      // pé de galinha no filho (muitos) e traços no pai (um)
+      const pe = `<path class="rel-pe" d="M${x1 + s1 * 12},${y1} L${x1},${y1 - 6} M${x1 + s1 * 12},${y1} L${x1},${y1 + 6} M${x1 + s1 * 12},${y1} L${x1},${y1}"/>`
+        + `<circle class="rel-zero" cx="${x1 + s1 * 17}" cy="${y1}" r="3.2"/>`;
+      const um = `<path class="rel-pe" d="M${x2 + s2 * 8},${y2 - 6} V${y2 + 6} M${x2 + s2 * 13},${y2 - 6} V${y2 + 6}"/>`
+        + (opcional ? `<circle class="rel-zero" cx="${x2 + s2 * 18}" cy="${y2}" r="3.2"/>` : '');
+      g += `<g class="rel${nova}"><title>fk_${esc(l.de)}_${esc(l.para)}: ${esc(l.de)}.${esc(l.coluna)} referencia ${esc(l.para)}.${esc(l.colunaPara)}. Um(a) ${esc(l.para)} para zero ou muitos(as) ${esc(l.de)}.</title><path class="rel-linha" pathLength="100" d="${d}"/>${pe}${um}</g>`;
+    });
+    for (const c of Object.values(caixas)) {
+      const { t, x, y, w, h, mundo } = c;
+      g += `<g class="eer-tab${mundo ? ' mundo' : ''}" data-tab="${esc(t.nome)}">
+        <rect class="eer-sombra" x="${x + 3}" y="${y + 3}" width="${w}" height="${h}" rx="3"/>
+        <rect class="eer-corpo" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>
+        <path class="eer-cab" d="M${x},${y + 3} a3,3 0 0 1 3,-3 h${w - 6} a3,3 0 0 1 3,3 v${CAB - 5} h${-w} z"/>
+        <rect class="eer-ico-tab" x="${x + 8}" y="${y + 7}" width="13" height="11" rx="1.5"/><path class="eer-ico-tab-l" d="M${x + 8},${y + 11} h13 M${x + 12.5},${y + 11} v7 M${x + 16.5},${y + 11} v7"/>
+        <text class="eer-nome" x="${x + 27}" y="${y + 17}">${esc(t.nome)}</text>
+        <path class="eer-seta" d="M${x + w - 16},${y + 10} l4,5 l4,-5 z"/>`;
+      t.colunas.forEach((col, i) => {
+        const cy = y + CAB + LH * i + LH / 2, ix = x + 13;
+        let ico;
+        if (col.pk) ico = `<g class="ico-chave" transform="translate(${ix},${cy})"><circle cx="-2" cy="0" r="3.4"/><path d="M1,0 h7 v3 M5,0 v2.5"/></g>`;
+        else if (col.fk) ico = `<path class="ico-los fk${col.notnull ? ' cheio' : ''}" d="M${ix},${cy - 5} l5,5 l-5,5 l-5,-5 z"/>`;
+        else ico = `<path class="ico-los${col.notnull ? ' cheio' : ''}" d="M${ix},${cy - 5} l5,5 l-5,5 l-5,-5 z"/>`;
+        g += `${ico}<text class="eer-col${col.pk ? ' pk' : ''}" x="${x + 26}" y="${cy + 4}">${esc(col.nome)}<tspan class="eer-tipo"> ${esc(tipoWB(col.tipo, mundo))}</tspan></text>`;
+      });
+      const iy = y + CAB + LH * t.colunas.length + 6;
+      g += `<path class="eer-div" d="M${x},${iy} h${w}"/><path class="eer-seta-idx" d="M${x + 10},${iy + 6} l5,4 l-5,4 z"/><text class="eer-idx" x="${x + 21}" y="${iy + 14}">Indexes</text></g>`;
+    }
+    return g;
+  }
+
+  function montarEER(alvo, opcoes = {}) {
+    if (!alvo) return;
+    const { tabelas, ligacoes } = jogo.relacionamentos();
+    if (!tabelas.length) {
+      alvo.innerHTML = '<p class="nota">Quando você criar tabelas, elas aparecem aqui, como no modelo EER do MySQL Workbench. Cada FOREIGN KEY vira uma linha entre duas tabelas.</p>';
+      return;
+    }
+    const dados = { ligacoes, layout: layoutEER(tabelas, ligacoes) };
+    const tamanho = () => { const cs = Object.values(dados.layout.caixas); return { w: Math.max(...cs.map(c => c.x + c.w)) + 40, h: Math.max(...cs.map(c => c.y + c.h)) + 30 }; };
+    const sz = tamanho();
+    alvo.innerHTML = `<div class="eer-barra"><span class="nota">Arraste as tabelas pelo cabeçalho para organizar.</span>
+        <button type="button" class="botao-claro botao-mini" data-acao="eer-organizar">Organizar</button>
+        ${opcoes.grande ? '' : '<button type="button" class="botao-claro botao-mini" data-acao="eer-ampliar">Ampliar</button>'}</div>
+      <div class="eer-tela"><svg class="eer" width="${sz.w}" height="${sz.h}" role="img" aria-label="Diagrama EER das suas tabelas: ${esc(tabelas.map(t => t.nome).join(', '))}. ${esc(ligacoes.map(l => `${l.de}.${l.coluna} referencia ${l.para}.${l.colunaPara}`).join('; ') || 'Ainda sem chaves estrangeiras.')}">
+        <defs><pattern id="grade${opcoes.grande ? 'G' : ''}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20,0 V20 H0" fill="none" stroke="#e3e7ea" stroke-width="1"/></pattern></defs>
+        <rect class="eer-fundo" width="100%" height="100%" fill="url(#grade${opcoes.grande ? 'G' : ''})"/><g class="eer-conteudo">${svgEER(dados)}</g></svg></div>
+      <ul class="eer-legenda">
+        <li><svg width="16" height="12"><g class="ico-chave" transform="translate(7,6)"><circle cx="-2" cy="0" r="3.4"/><path d="M1,0 h7 v3 M5,0 v2.5"/></g></svg> chave primária</li>
+        <li><svg width="12" height="12"><path class="ico-los cheio" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> NOT NULL</li>
+        <li><svg width="12" height="12"><path class="ico-los" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> aceita NULL</li>
+        <li><svg width="12" height="12"><path class="ico-los fk cheio" d="M6,1 l5,5 l-5,5 l-5,-5 z"/></svg> chave estrangeira</li>
+        <li><svg width="30" height="12"><path class="rel-pe" d="M2,1 V11 M6,1 V11 M6,6 H22 M22,6 L30,1 M22,6 L30,11 M22,6 H30"/></svg> um para muitos (1:N)</li>
+        <li><svg width="16" height="12"><path class="eer-tracejado" d="M0,6 H16"/></svg> relacionamento não identificador</li>
+      </ul>`;
+    const svg = alvo.querySelector('svg.eer'), cont = svg.querySelector('.eer-conteudo');
+    let arraste = null;
+    svg.addEventListener('pointerdown', e => {
+      const gtab = e.target.closest('.eer-tab'); if (!gtab) return;
+      const c = dados.layout.caixas[gtab.dataset.tab];
+      const pt = svg.getBoundingClientRect();
+      arraste = { c, dx: e.clientX - pt.left - c.x, dy: e.clientY - pt.top - c.y };
+      svg.setPointerCapture(e.pointerId); svg.classList.add('arrastando'); e.preventDefault();
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!arraste) return;
+      const pt = svg.getBoundingClientRect();
+      arraste.c.x = Math.max(4, Math.round((e.clientX - pt.left - arraste.dx) / 10) * 10);
+      arraste.c.y = Math.max(4, Math.round((e.clientY - pt.top - arraste.dy) / 10) * 10);
+      cont.innerHTML = svgEER(dados);
+      const z = tamanho(); svg.setAttribute('width', Math.max(z.w, Number(svg.getAttribute('width')))); svg.setAttribute('height', Math.max(z.h, Number(svg.getAttribute('height'))));
+    });
+    const soltar = () => {
+      if (!arraste) return;
+      posEER[arraste.c.t.nome] = { x: arraste.c.x, y: arraste.c.y };
+      try { localStorage.setItem(CHAVE_EER, JSON.stringify(posEER)); } catch (e) { /* sem armazenamento */ }
+      arraste = null; svg.classList.remove('arrastando');
+      if (opcoes.grande) renderDiagrama();
+    };
+    svg.addEventListener('pointerup', soltar); svg.addEventListener('pointercancel', soltar);
+  }
+  function renderDiagrama() { montarEER($('diagrama')); if ($('dlgDiagrama') && $('dlgDiagrama').open) montarEER($('diagramaGrande'), { grande: true }); }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-acao="eer-organizar"],[data-acao="eer-ampliar"]'); if (!b) return;
+    if (b.dataset.acao === 'eer-organizar') { posEER = {}; try { localStorage.removeItem(CHAVE_EER); } catch (e) { /* sem armazenamento */ } renderDiagrama(); }
+    else { $('dlgDiagrama').showModal(); montarEER($('diagramaGrande'), { grande: true }); }
+  });
 
   // ---------- esquema ----------
   function renderTabelas() {
@@ -688,21 +827,178 @@
   $('btnMapaGrande').addEventListener('click', () => { $('dlgMapa').showModal(); renderMapa(jogo.resumo(), 'mapaGrande'); });
 
   // ---------- partida ----------
-  const anim = { timer: null, vel: 1, pausada: false, bola: { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 }, raf: null };
-  const FORMACAO = { GOL: [[0.05, 0.5]], DEF: [0.2], MEI: [0.42], ATA: [0.62] };
+  const anim = { timer: null, vel: 1, pausada: false, raf: null };
+  // v0.5.1: animação com movimento individual. É só visual: o resultado vem do motor (motor.js).
+  // Cada jogador tem um lugar na formação, que se desloca com a bola e com a posse (o bloco
+  // avança ao atacar e recua ao defender); quem está perto da bola pressiona, o dono da bola
+  // conduz e passa, e cada jogador acelera e freia aos poucos, conforme a velocidade dele.
+  const LINHA = { GOL: 0.05, DEF: 0.2, MEI: 0.42, ATA: 0.64 };
+  const sim = { jog: new Map(), bola: { x: 0.5, y: 0.5 }, dono: null, voo: null, posse: 0, tPasse: 1, parada: 0, t0: 0, gol: null };
 
-  function posicoes(time) {
+  function baseDoTime(t) {
     const out = [];
-    const ativos = time.emCampo.filter(j => !j.expulso);
+    const ativos = t.emCampo.filter(j => !j.expulso);
     for (const pos of ['GOL', 'DEF', 'MEI', 'ATA']) {
-      const grupo = ativos.filter(j => j.posicao === pos);
-      grupo.forEach((j, i) => {
-        const x = pos === 'GOL' ? 0.05 : FORMACAO[pos][0];
-        const y = pos === 'GOL' ? 0.5 : (i + 1) / (grupo.length + 1);
-        out.push({ j, x: time.lado === 0 ? x : 1 - x, y });
-      });
+      const g = ativos.filter(j => j.posicao === pos);
+      g.forEach((j, i) => out.push({ j, pos, bx: LINHA[pos], by: pos === 'GOL' ? 0.5 : 0.12 + 0.76 * (i + 1) / (g.length + 1) }));
     }
     return out;
+  }
+  const mundoX = (t, x) => (t.lado === 0 ? x : 1 - x);
+  const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 0.65);
+
+  function sincronizarSim(p, reiniciar) {
+    const vivos = new Set();
+    for (const t of p.times) for (const b of baseDoTime(t)) {
+      vivos.add(b.j.id);
+      let e = sim.jog.get(b.j.id);
+      if (!e || reiniciar) {
+        const novo = !e && !reiniciar && sim.jog.size > 0; // entrou por substituição: vem da lateral
+        e = { id: b.j.id, t, x: novo ? 0.5 : mundoX(t, b.bx * 0.9), y: novo ? 1.03 : b.by, vx: 0, vy: 0,
+          vmax: 0.11 + 0.07 * ((b.j.velocidade || 60) / 100), ox: 0, oy: 0, tw: Math.random() * 2 };
+        sim.jog.set(b.j.id, e);
+      }
+      e.t = t; e.base = b;
+    }
+    for (const id of [...sim.jog.keys()]) if (!vivos.has(id)) sim.jog.delete(id);
+    if (sim.dono && !sim.jog.has(sim.dono)) sim.dono = null;
+  }
+
+  function reiniciarSim(p, posse) {
+    sim.jog.clear(); sim.voo = null; sim.gol = null; sim.parada = 0.8;
+    sim.bola = { x: 0.5, y: 0.5 }; sim.posse = posse || 0;
+    sincronizarSim(p, true);
+    const meia = [...sim.jog.values()].filter(e => e.t.lado === sim.posse && e.base.pos === 'ATA');
+    sim.dono = meia.length ? meia[0].id : null;
+  }
+
+  function jogadoresDoTime(lado) { return [...sim.jog.values()].filter(e => e.t.lado === lado); }
+  function maisProximo(lado, ponto, semGoleiro = true) {
+    let m = null, d = 9;
+    for (const e of jogadoresDoTime(lado)) { if (semGoleiro && e.base.pos === 'GOL') continue; const k = dist(e, ponto); if (k < d) { d = k; m = e; } }
+    return m;
+  }
+  function darPosse(lado, porId) {
+    sim.posse = lado; sim.voo = null;
+    const e = (porId && sim.jog.get(porId) && sim.jog.get(porId).t.lado === lado && dist(sim.jog.get(porId), sim.bola) < 0.3) ? sim.jog.get(porId) : maisProximo(lado, sim.bola);
+    sim.dono = e ? e.id : null; sim.tPasse = 0.5 + Math.random() * 0.8;
+  }
+  function passar() {
+    const d = sim.jog.get(sim.dono); if (!d) return;
+    const s = d.t.lado === 0 ? 1 : -1;
+    const rivais = jogadoresDoTime(1 - d.t.lado);
+    let melhor = null, nota = -9;
+    for (const e of jogadoresDoTime(d.t.lado)) {
+      if (e === d || e.base.pos === 'GOL') continue;
+      const avanco = (e.x - d.x) * s, dd = dist(e, d);
+      if (dd < 0.06 || dd > 0.45) continue;
+      const marcacao = Math.min(...rivais.map(r => dist(r, e)));
+      const n = avanco * 1.4 + Math.min(marcacao, 0.12) * 3 - dd * 0.8 + Math.random() * 0.35;
+      if (n > nota) { nota = n; melhor = e; }
+    }
+    if (!melhor) { sim.tPasse = 0.4; return; }
+    const alvo = { x: melhor.x + s * 0.03, y: melhor.y };
+    sim.voo = { x0: sim.bola.x, y0: sim.bola.y, x: alvo.x, y: alvo.y, receptor: melhor.id, vel: 0.55, tipo: 'passe' };
+    sim.dono = null;
+  }
+  function chutar(lado, porId, ev) {
+    darPosse(lado, porId);
+    const gx = lado === 0 ? 1 : 0;
+    const gol = ev.tipo === 'gol';
+    const y = gol ? 0.47 + Math.random() * 0.06 : ev.tipo === 'defesa' ? 0.44 + Math.random() * 0.12 : (Math.random() < 0.5 ? 0.36 : 0.64) + (Math.random() - 0.5) * 0.08;
+    const x = gol ? gx + (lado === 0 ? 0.008 : -0.008) : ev.tipo === 'defesa' ? (lado === 0 ? 0.955 : 0.045) : gx + (lado === 0 ? 0.02 : -0.02);
+    sim.voo = { x0: sim.bola.x, y0: sim.bola.y, x, y, vel: 1.25, tipo: ev.tipo, lado };
+    sim.dono = null;
+  }
+
+  // Liga os eventos do motor ao que se vê em campo.
+  function eventosParaSim(p, evs) {
+    const time = id => p.times.find(t => t.id === id);
+    const prio = ['gol', 'defesa', 'chute', 'desarme', 'falta', 'cartao_amarelo', 'cartao_vermelho', 'intervalo', 'fim'];
+    const e = evs.filter(x => prio.includes(x.tipo)).sort((a, b) => prio.indexOf(a.tipo) - prio.indexOf(b.tipo))[0];
+    sincronizarSim(p, false);
+    if (!e) {
+      if (typeof p.comBola === 'number' && p.comBola !== sim.posse && Math.random() < 0.55) darPosse(p.comBola); // roubada de bola no meio
+      return;
+    }
+    const t = time(e.clube_id);
+    if (e.tipo === 'gol' || e.tipo === 'defesa' || e.tipo === 'chute') {
+      const atk = e.tipo === 'defesa' ? p.times.find(x => x.id !== e.clube_id) : t;
+      if (atk) chutar(atk.lado, e.tipo === 'defesa' ? null : e.jogador_id, e);
+    } else if (e.tipo === 'desarme' && t) { darPosse(t.lado, e.jogador_id); }
+    else if ((e.tipo === 'falta' || e.tipo.startsWith('cartao')) && t) { darPosse(1 - t.lado); sim.parada = 1.1; }
+    else if (e.tipo === 'intervalo' || e.tipo === 'fim') { sim.voo = { x0: sim.bola.x, y0: sim.bola.y, x: 0.5, y: 0.5, vel: 0.5, tipo: 'reposicao' }; sim.dono = null; sim.parada = 99; }
+  }
+
+  function atualizarSim(dt) {
+    const p = jogo.partida || anim.ultima; if (!p) return;
+    if (!sim.jog.size) reiniciarSim(p, 0);
+    const b = sim.bola;
+    sim.parada = Math.max(0, sim.parada - dt);
+    // bola
+    if (sim.voo) {
+      const v = sim.voo, dx = v.x - b.x, dy = v.y - b.y, d = Math.hypot(dx, dy), passo = v.vel * dt;
+      if (d <= passo) {
+        b.x = v.x; b.y = v.y; sim.voo = null;
+        if (v.tipo === 'passe') { sim.dono = v.receptor; sim.tPasse = 0.6 + Math.random() * 1.1; }
+        else if (v.tipo === 'gol') { sim.gol = { t: 1.6, sofreu: 1 - v.lado }; }
+        else if (v.tipo === 'defesa' || v.tipo === 'chute') {
+          const def = 1 - v.lado, gk = jogadoresDoTime(def).find(e => e.base.pos === 'GOL');
+          sim.posse = def; sim.dono = gk ? gk.id : null; sim.tPasse = 1.2; sim.parada = 0.6;
+          if (v.tipo === 'chute' && gk) { gk.x = mundoX(gk.t, 0.06); }
+        }
+      } else { b.x += dx / d * passo; b.y += dy / d * passo; }
+    }
+    if (sim.gol) { sim.gol.t -= dt; if (sim.gol.t <= 0) reiniciarSim(p, sim.gol.sofreu); }
+    const dono = sim.dono ? sim.jog.get(sim.dono) : null;
+    if (dono && !sim.voo) {
+      const sgn = dono.t.lado === 0 ? 1 : -1;
+      b.x = dono.x + sgn * 0.012; b.y = dono.y;
+      if (sim.parada <= 0) { sim.tPasse -= dt; if (sim.tPasse <= 0) passar(); }
+    }
+    // jogadores
+    const lados = [0, 1].map(l => ({ l, ataca: l === sim.posse }));
+    const pressao = {};
+    for (const { l, ataca } of lados) if (!ataca && !sim.gol && sim.parada < 50) {
+      const lista = jogadoresDoTime(l).filter(e => e.base.pos !== 'GOL').sort((a, c) => dist(a, b) - dist(c, b));
+      if (lista[0]) pressao[lista[0].id] = 'bola';
+      if (lista[1]) pressao[lista[1].id] = 'cobertura';
+    }
+    const recebe = sim.voo && sim.voo.tipo === 'passe' ? sim.voo.receptor : null;
+    for (const e of sim.jog.values()) {
+      const t = e.t, ataca = t.lado === sim.posse, bxr = t.lado === 0 ? b.x : 1 - b.x;
+      const pos = e.base.pos;
+      e.tw -= dt; if (e.tw <= 0) { e.tw = 1.5 + Math.random() * 2; e.ox = (Math.random() - 0.5) * 0.06; e.oy = (Math.random() - 0.5) * 0.08; }
+      let ax, ay;
+      if (sim.parada > 50 || sim.gol) { ax = e.base.bx * (pos === 'GOL' ? 1 : 0.9); ay = e.base.by; }
+      else if (pos === 'GOL') { ax = 0.045 + (bxr < 0.3 ? 0.03 : 0); ay = 0.5 + (b.y - 0.5) * 0.35; }
+      else {
+        const empurra = ataca ? 0.12 : -0.05, segue = { DEF: 0.45, MEI: 0.6, ATA: 0.5 }[pos];
+        ax = e.base.bx + empurra + (bxr - 0.5) * segue + e.ox;
+        ax = Math.max(pos === 'DEF' ? 0.08 : 0.15, Math.min(pos === 'ATA' ? 0.93 : pos === 'MEI' ? 0.82 : 0.62, ax));
+        ay = e.base.by * 0.72 + b.y * 0.28 + e.oy;
+      }
+      let alvoX = mundoX(t, ax), alvoY = ay, rapidez = 0.55;
+      if (pressao[e.id] === 'bola') { alvoX = b.x; alvoY = b.y; rapidez = 1; }
+      else if (pressao[e.id] === 'cobertura') { const gx = t.lado === 0 ? 0 : 1; alvoX = b.x * 0.6 + gx * 0.4; alvoY = b.y * 0.7 + 0.5 * 0.3; rapidez = 0.8; }
+      if (e.id === recebe) { alvoX = sim.voo.x; alvoY = sim.voo.y; rapidez = 1; }
+      if (dono === e) { const sgn = t.lado === 0 ? 1 : -1; alvoX = e.x + sgn * 0.2; alvoY = e.y + (0.5 - e.y) * 0.15; rapidez = 0.7; }
+      if (sim.gol && t.lado !== sim.gol.sofreu) { alvoX = mundoX(t, 0.75); alvoY = 0.5 + (e.base.by - 0.5) * 0.4; rapidez = 0.6; }
+      if (reduzirMovimento) { e.x = alvoX; e.y = alvoY; continue; }
+      const vmax = e.vmax * rapidez;
+      let dvx = alvoX - e.x, dvy = alvoY - e.y; const dd = Math.hypot(dvx, dvy);
+      const freio = Math.min(1, dd / 0.05); // chega devagar
+      const desX = dd > 1e-4 ? dvx / dd * vmax * freio : 0, desY = dd > 1e-4 ? dvy / dd * vmax * freio : 0;
+      const acel = 0.6 * dt; // aceleração limitada: curvas suaves
+      e.vx += Math.max(-acel, Math.min(acel, desX - e.vx)); e.vy += Math.max(-acel, Math.min(acel, desY - e.vy));
+      e.x = Math.max(-0.01, Math.min(1.01, e.x + e.vx * dt)); e.y = Math.max(0.02, Math.min(1.04, e.y + e.vy * dt));
+    }
+    // jogadores não se sobrepõem
+    const lista = [...sim.jog.values()];
+    for (let i = 0; i < lista.length; i++) for (let k = i + 1; k < lista.length; k++) {
+      const a = lista[i], c = lista[k], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy);
+      if (d > 0 && d < 0.018) { const f = (0.018 - d) / 2 / d; a.x -= dx * f; a.y -= dy * f; c.x += dx * f; c.y += dy * f; }
+    }
   }
 
   function desenharCampo() {
@@ -717,26 +1013,32 @@
     const ga = h * 0.44, pa = h * 0.2;
     ctx.strokeRect(m, (h - ga) / 2, w * 0.15, ga); ctx.strokeRect(w - m - w * 0.15, (h - ga) / 2, w * 0.15, ga);
     ctx.strokeRect(m, (h - pa) / 2, w * 0.055, pa); ctx.strokeRect(w - m - w * 0.055, (h - pa) / 2, w * 0.055, pa);
+    ctx.fillStyle = 'rgba(246,248,243,0.9)'; ctx.fillRect(m - 4, h / 2 - h * 0.06, 4, h * 0.12); ctx.fillRect(w - m, h / 2 - h * 0.06, 4, h * 0.12);
     const p = jogo.partida || anim.ultima;
     if (!p) return;
-    const b = anim.bola;
+    if (!sim.jog.size) reiniciarSim(p, 0);
     const px = x => m + x * (w - 2 * m), py = y => m + y * (h - 2 * m);
-    for (const t of p.times) {
-      for (const { j, x, y } of posicoes(t)) {
-        const dx = (b.x - 0.5) * 0.18, dy = (b.y - y) * 0.1;
-        ctx.beginPath(); ctx.arc(px(x + dx), py(y + dy), 6, 0, Math.PI * 2);
-        ctx.fillStyle = t.cor1; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = t.cor2; ctx.stroke();
-      }
+    const r = Math.max(4.5, Math.min(7, w / 70));
+    for (const e of sim.jog.values()) {
+      const x = px(e.x), y = py(e.y);
+      ctx.beginPath(); ctx.ellipse(x + 1.5, y + r * 0.8, r * 0.9, r * 0.4, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = e.base.pos === 'GOL' ? (e.t.cor2 || '#ddd') : e.t.cor1; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = e.base.pos === 'GOL' ? e.t.cor1 : e.t.cor2; ctx.stroke();
+      if (e.id === sim.dono) { ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(245,197,24,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(); }
     }
-    ctx.beginPath(); ctx.arc(px(b.x), py(b.y), 3.6, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 3; ctx.fill(); ctx.shadowBlur = 0;
+    const b = sim.bola, alto = sim.voo && sim.voo.tipo !== 'passe' ? 2.5 : 0;
+    ctx.beginPath(); ctx.ellipse(px(b.x) + 1, py(b.y) + 3, 3.2, 1.6, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(px(b.x), py(b.y) - alto, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#333'; ctx.stroke();
   }
 
-  function quadro() {
-    const b = anim.bola;
-    if (reduzirMovimento) { b.x = b.tx; b.y = b.ty; } else { b.x += (b.tx - b.x) * 0.12; b.y += (b.ty - b.y) * 0.12; }
+  let ultimoQuadro = 0;
+  function quadro(agora) {
+    const dt = Math.min(0.05, ultimoQuadro ? (agora - ultimoQuadro) / 1000 : 0.016); ultimoQuadro = agora;
+    if (!anim.pausada) atualizarSim(dt * anim.vel);
     desenharCampo();
-    if (jogo.partida && !jogo.partida.encerrada) anim.raf = requestAnimationFrame(quadro); else anim.raf = null;
+    if (jogo.partida && !jogo.partida.encerrada) anim.raf = requestAnimationFrame(quadro); else { anim.raf = null; ultimoQuadro = 0; }
   }
 
   function atualizarMarcador(p) {
@@ -760,7 +1062,6 @@
       const li = document.createElement('li');
       li.value = e.minuto; li.className = e.tipo; li.textContent = e.descricao;
       lista.prepend(li);
-      if (e.x != null) { anim.bola.tx = e.x; anim.bola.ty = e.y; }
       if (e.tipo === 'gol') { const mk = $('marcador'); mk.classList.remove('gol'); void mk.offsetWidth; mk.classList.add('gol'); }
     }
   }
@@ -768,11 +1069,7 @@
   function passo() {
     const p = jogo.partida; if (!p) return;
     const evs = p.avancar();
-    if (!evs.some(e => e.x != null && !e.silencioso)) {
-      const atk = Math.random() < 0.5 ? 0 : 1;
-      anim.bola.tx = Math.min(0.92, Math.max(0.08, 0.5 + (atk ? -1 : 1) * Math.random() * 0.35));
-      anim.bola.ty = 0.15 + Math.random() * 0.7;
-    }
+    eventosParaSim(p, evs);
     narrar(evs);
     atualizarMarcador(p);
     renderEscalacaoAoVivo(p);
@@ -789,7 +1086,7 @@
     a.innerHTML = `<h3>Intervalo</h3><p>Decida pelo terminal. Os ids estão na lista abaixo do campo.</p>
       <p>Substituição: <code>UPDATE v_minha_escalacao</code><br>Tática: <code>UPDATE v_meu_clube</code></p>
       <button type="button" class="primario" id="btnSegundoTempo">Começar o segundo tempo</button>`;
-    $('btnSegundoTempo').addEventListener('click', () => { a.hidden = true; jogo.partida.retomar(); iniciarRelogio(); });
+    $('btnSegundoTempo').addEventListener('click', () => { a.hidden = true; jogo.partida.retomar(); reiniciarSim(jogo.partida, 1); iniciarRelogio(); });
     mensagemSistema(['Intervalo. Esta é a hora de trocar jogadores e a tática pelo terminal.'], 'aviso');
   }
 
@@ -798,7 +1095,7 @@
     $('narracao').innerHTML = '';
     $('campoAviso').hidden = true;
     anim.pausada = false; $('btnPausar').textContent = 'Pausar';
-    anim.bola = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+    reiniciarSim(jogo.partida, 0);
     atualizarMarcador(jogo.partida);
     renderEscalacaoAoVivo(jogo.partida);
     $('controlesPartida').hidden = false;
@@ -893,7 +1190,7 @@
   });
 
   // ---------- abas ----------
-  const ABAS = ['clube', 'partida', 'mapa', 'tabelas', 'guia', 'diario'];
+  const ABAS = ['clube', 'partida', 'mapa', 'coord', 'tabelas', 'guia', 'diario'];
   function mostrarAba(nome) {
     for (const a of ABAS) {
       const sel = a === nome;
@@ -905,6 +1202,7 @@
     if (nome === 'partida') desenharCampo();
     if (nome === 'diario') { $('aba-diario').classList.remove('alerta'); renderDiario(); }
     if (nome === 'guia') renderGuia();
+    if (nome === 'coord') renderCoord();
   }
   ABAS.forEach((a, i) => {
     const b = $('aba-' + a);
@@ -914,6 +1212,97 @@
       const n = ABAS[(i + (e.key === 'ArrowRight' ? 1 : ABAS.length - 1)) % ABAS.length];
       mostrarAba(n); $('aba-' + n).focus();
     });
+  });
+
+  // ---------- v0.5.1: Coordenador técnico ----------
+  const C = window.COORDENADOR;
+  const coordEstado = { pos: null, diretoria: null, abertas: new Set(['identidade', 'elenco']) };
+  const blocoSql = (sql, rotulo = 'Consulta usada pelo coordenador') => `<details class="c-sql"><summary>${esc(rotulo)}</summary><pre>${esc(sql)}</pre><button type="button" class="botao-claro botao-mini" data-acao="coord-sql" data-sql="${esc(sql)}">Levar para o terminal</button></details>`;
+  const blocoCmd = (cmd, rotulo) => `<div class="c-cmd"><p>${esc(rotulo)}</p><pre>${esc(cmd)}</pre><button type="button" class="botao-claro botao-mini" data-acao="coord-sql" data-sql="${esc(cmd)}">Copiar para o terminal</button><span class="nota">Revise e execute você mesmo.</span></div>`;
+  const secao = (id, titulo, corpo) => `<details class="c-secao" data-sec="${id}"${coordEstado.abertas.has(id) ? ' open' : ''}><summary>${esc(titulo)}</summary><div class="c-corpo">${corpo}</div></details>`;
+  const tabelaC = (cab, linhas) => `<table class="tabela-painel"><thead><tr>${cab.map(c => `<th${c.num ? ' class="num"' : ''}>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${linhas.join('') || `<tr><td colspan="${cab.length}">Nada encontrado.</td></tr>`}</tbody></table>`;
+  const td = (v, num) => `<td${num ? ' class="num"' : ''}>${esc(v == null ? '' : String(v))}</td>`;
+
+  function htmlDiretoria(d) {
+    if (!d) return '';
+    const cls = d.veredito === 'aprovada' ? 'ok' : d.veredito === 'recusada' ? 'nao' : 'talvez';
+    return `<div class="c-diretoria ${cls}"><p><strong>Diretoria: proposta ${esc(d.veredito)}${d.jogador ? ` (${esc(d.jogador.nome)})` : ''}.</strong></p>
+      <ul>${d.motivos.map(m => `<li>${esc(m)}</li>`).join('')}${(d.ressalvas || []).map(m => `<li class="ressalva">Ressalva: ${esc(m)}</li>`).join('')}</ul>
+      ${d.comando ? blocoCmd(d.comando, 'Para fechar a contratação:') : ''}${d.sql ? blocoSql(d.sql, 'Consultas que a diretoria usou') : ''}</div>`;
+  }
+
+  function renderCoord() {
+    const alvo = $('painel-coord'); if (!alvo || !C) return;
+    const intro = `<div class="c-intro"><h3>Coordenador técnico</h3><p>Planeja o elenco, guarda a identidade de jogo do clube, observa o mercado, leva propostas à diretoria e faz a leitura tática dos jogos. Cada análise mostra a consulta SQL que a produziu. Ele recomenda; <strong>quem executa os comandos é você</strong>.</p></div>`;
+    if (jogo.metaNum('registrado') !== 1) { alvo.innerHTML = intro + '<p class="nota">O coordenador começa a trabalhar quando o clube for registrado na federação (Módulo 2).</p>'; return; }
+    let html = intro;
+    try {
+      const idt = C.identidade(jogo);
+      html += secao('identidade', 'Identidade de jogo', `<p class="nota">A identidade é do clube, não de um técnico: o estilo e o perfil de elenco que o clube quer manter ao longo das temporadas.</p>
+        <div class="c-form"><label>Estilo <select id="cTatica">${C.TATICAS.map(t => `<option${t === idt.tatica ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Perfil <select id="cPerfil">${Object.entries(C.PERFIS).map(([k, v]) => `<option value="${k}"${k === idt.perfil ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <button type="button" class="botao-claro botao-mini" data-acao="coord-identidade">Salvar identidade</button></div>
+        <p class="c-status ${idt.alinhado ? 'ok' : 'talvez'}">${idt.definida ? '' : 'Identidade ainda não definida (usando o padrão). '}${esc(idt.texto)}</p>
+        ${idt.comando ? blocoCmd(idt.comando, 'Para voltar à identidade do clube:') : ''}${blocoSql(idt.sql)}`);
+
+      const el = C.elenco(jogo);
+      if (!coordEstado.pos) coordEstado.pos = el.posPrioritaria || 'ATA';
+      html += secao('elenco', 'Planejamento do elenco', `${tabelaC([{ t: 'Posição' }, { t: 'Qtd', num: 1 }, { t: 'Meta', num: 1 }, { t: 'Geral', num: 1 }, { t: 'Idade', num: 1 }, { t: 'Folha', num: 1 }],
+          el.linhas.map(l => `<tr class="${l.qtd < el.cota[l.posicao] ? 'c-falta' : ''}">${td(l.posicao)}${td(l.qtd, 1)}${td(el.cota[l.posicao], 1)}${td(l.media_geral, 1)}${td(l.idade_media, 1)}${td(moeda(l.folha), 1)}</tr>`))}
+        <p class="nota">Elenco de ${el.total} jogadores, geral médio ${el.media}, folha semanal de ${moeda(el.folha)}.</p>
+        ${el.alertas.length ? `<ul class="c-alertas">${el.alertas.map(a => `<li class="${a.nivel === 'carência' ? 'forte' : ''}"><strong>${esc(a.nivel)}:</strong> ${esc(a.texto)}</li>`).join('')}</ul>` : '<p class="c-status ok">Elenco equilibrado: nenhuma posição abaixo da meta.</p>'}
+        ${el.veteranos.length ? `<p class="nota">Veteranos (32 anos ou mais), que tendem a perder rendimento: ${el.veteranos.map(v => `${esc(v.nome)} (${v.posicao}, ${v.idade})`).join(', ')}.</p>` : ''}
+        ${blocoSql(el.sql)}${el.veteranos.length ? blocoSql(el.sqlVet, 'Consulta dos veteranos') : ''}`);
+
+      const mer = C.mercado(jogo, coordEstado.pos);
+      const estim = x => x.estimativa ? ` <span class="c-estim" title="Estimativa do olheiro: o potencial real é oculto">potencial ${x.estimativa.min} a ${x.estimativa.max}</span>` : '';
+      html += secao('mercado', 'Mercado e observação', `<div class="c-form"><label>Posição <select id="cPos">${['GOL', 'DEF', 'MEI', 'ATA'].map(p => `<option${p === mer.pos ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
+          <span class="nota">Perfil: ${esc(C.PERFIS[mer.perfil])}. Teto: metade do saldo (${moeda(mer.teto)}). Geral mínimo: média atual dos ${esc(mer.nomePos)} (${mer.mediaPos}).</span></div>
+        <ul class="c-lista">${mer.lista.map(x => `<li><div><strong>${esc(x.nome)}</strong> <span class="nota">id ${x.id}, ${x.idade} anos, ${esc(x.clube_atual)}</span>${estim(x)}<br>Geral ${x.geral}, custo ${moeda(x.custo_contratacao)}, salário ${moeda(x.salario_semanal)}</div><button type="button" class="botao-claro botao-mini" data-acao="coord-diretoria" data-id="${x.id}">Levar à diretoria</button></li>`).join('') || '<li>Nenhum nome no perfil e no orçamento. Mude a posição, o perfil ou espere o saldo crescer.</li>'}</ul>
+        ${coordEstado.diretoria ? htmlDiretoria(coordEstado.diretoria) : ''}
+        ${blocoSql(mer.sql)}
+        <h4 class="c-sub">Observação de jovens (até 21 anos)</h4>
+        <p class="nota">O potencial dos jogadores é oculto. O olheiro do clube estima uma faixa, que pode errar.</p>
+        <ul class="c-lista">${mer.jovens.map(x => `<li><div><strong>${esc(x.nome)}</strong> <span class="nota">id ${x.id}, ${x.idade} anos, ${esc(x.clube_atual)}</span>${estim(x)}<br>Custo ${moeda(x.custo_contratacao)}</div><button type="button" class="botao-claro botao-mini" data-acao="coord-diretoria" data-id="${x.id}">Levar à diretoria</button></li>`).join('') || '<li>Nenhum jovem disponível nessa posição.</li>'}</ul>
+        ${blocoSql(mer.sqlBase)}`);
+
+      const lei = C.leitura(jogo);
+      html += secao('leitura', 'Leitura tática dos últimos jogos', (lei.jogos.length ? `${tabelaC([{ t: 'Rod.', num: 1 }, { t: 'Placar', num: 1 }, { t: 'Chutes', num: 1 }, { t: 'xG', num: 1 }, { t: 'Desarmes', num: 1 }],
+          lei.jogos.map(g => `<tr>${td(g.rodada, 1)}${td(`${g.gols_pro} x ${g.gols_contra}`, 1)}${td(`${g.chutes_pro} x ${g.chutes_contra}`, 1)}${td(`${g.xg_pro} x ${g.xg_contra}`, 1)}${td(g.desarmes, 1)}</tr>`))}
+        <p class="nota">xG (gols esperados) soma a chance de gol de cada finalização: mede quanto o time criou, não só quanto marcou.</p>
+        <ul class="c-alertas">${lei.leituras.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${blocoSql(lei.sql)}` : '<p class="nota">Ainda não há jogos para analisar. Jogue a primeira rodada.</p>')
+        + `<h4 class="c-sub">Escalação para o próximo jogo</h4>${lei.trocas.length ? lei.trocas.map(t => blocoCmd(t.comando, `Sugestão: ${t.entra.nome} no lugar de ${t.sai.nome}. ${t.motivo}.`)).join('') : '<p class="c-status ok">A escalação atual está bem montada para a condição física do elenco.</p>'}${blocoSql(lei.sqlFisico, 'Consulta da condição física dos titulares')}`);
+
+      const adv = C.adversario(jogo);
+      html += secao('adversario', 'Próximo adversário', adv ? `<p><strong>Rodada ${adv.rodada}: ${adv.emCasa ? 'em casa' : 'fora'} contra ${esc(adv.adv.nome)}</strong> <span class="nota">(tática habitual: ${esc(adv.adv.tatica)}${adv.seq ? `; últimos jogos: ${esc(adv.seq)}` : ''})</span></p>
+        ${tabelaC([{ t: 'Posição' }, { t: 'Jogadores', num: 1 }, { t: 'Melhor', num: 1 }, { t: 'Nível', num: 1 }], adv.linhas.map(l => `<tr>${td(l.posicao)}${td(l.jogadores, 1)}${td(l.melhor, 1)}${td(l.nivel_medio, 1)}</tr>`))}
+        <p class="c-status ${adv.sugestao ? 'talvez' : 'ok'}">${esc(adv.porque)}${adv.conflito ? ' Atenção: a sugestão foge da identidade do clube; se mudar, pense em voltar depois do jogo.' : ''}</p>
+        ${adv.comando ? blocoCmd(adv.comando, `Sugestão para este jogo: tática ${adv.sugestao}.`) : ''}${blocoSql(adv.sql, 'Consulta do elenco adversário')}${adv.forma.length ? blocoSql(adv.sqlForma, 'Consulta dos últimos resultados do adversário') : ''}` : '<p class="nota">Não há próximo jogo no calendário.</p>');
+    } catch (e) {
+      html += `<p class="msg erro">O coordenador não conseguiu analisar agora (${esc(e.message)}). Termine a transação aberta ou a partida e tente de novo.</p>`;
+    }
+    alvo.innerHTML = html;
+  }
+  $('painel-coord').addEventListener('toggle', e => {
+    const d = e.target; if (!d.matches || !d.matches('details.c-secao')) return;
+    if (d.open) coordEstado.abertas.add(d.dataset.sec); else coordEstado.abertas.delete(d.dataset.sec);
+  }, true);
+  $('painel-coord').addEventListener('change', e => {
+    if (e.target.id === 'cPos') { coordEstado.pos = e.target.value; coordEstado.diretoria = null; renderCoord(); $('cPos').focus(); }
+  });
+  $('painel-coord').addEventListener('click', e => {
+    const b = e.target.closest('button[data-acao]'); if (!b) return;
+    if (b.dataset.acao === 'coord-sql') { $('sql').value = b.dataset.sql; $('sql').focus(); return; }
+    if (b.dataset.acao === 'coord-identidade') {
+      const t = $('cTatica').value, pf = $('cPerfil').value;
+      C.definirIdentidade(jogo, t, pf); salvar(); coordEstado.diretoria = null; renderCoord();
+      mensagemSistema([`Identidade do clube registrada: estilo ${t}, ${C.PERFIS[pf]}. O coordenador vai usá-la nas recomendações.`], 'info');
+      return;
+    }
+    if (b.dataset.acao === 'coord-diretoria') {
+      coordEstado.diretoria = C.diretoria(jogo, Number(b.dataset.id)); coordEstado.abertas.add('mercado'); renderCoord();
+      const d = document.querySelector('.c-diretoria'); if (d) d.scrollIntoView({ block: 'nearest' });
+    }
   });
 
   // ---------- atualização geral ----------
@@ -926,6 +1315,7 @@
     renderTabelas();
     renderDiario();
     if (!$('painel-mapa').hidden) renderMapa(r);
+    if (!$('painel-coord').hidden) renderCoord();
     if (!jogo.partida) renderPartidaVazia();
     $('chipTx').hidden = !jogo.txAberta;
   }
@@ -943,8 +1333,31 @@
   });
   $('btnExecutar').addEventListener('click', () => executar(ta.value));
   $('btnAjuda').addEventListener('click', () => executar('HELP;'));
-  $('btnLimpar').addEventListener('click', () => { saida().innerHTML = ''; });
+  // v0.5.1: limpar pede confirmação e guarda a saída para restaurar
+  const saidasGuardadas = [];
+  $('btnLimpar').addEventListener('click', () => { if (saida().children.length) $('dlgLimpar').showModal(); });
+  $('dlgLimpar').addEventListener('close', () => {
+    if ($('dlgLimpar').returnValue !== 'limpar') return;
+    const frag = document.createDocumentFragment();
+    while (saida().firstChild) frag.appendChild(saida().firstChild);
+    saidasGuardadas.push(frag);
+    $('barraRestaurar').hidden = false;
+    $('btnRestaurar').focus();
+  });
+  $('btnRestaurar').addEventListener('click', () => {
+    const frag = saidasGuardadas.pop(); if (!frag) return;
+    saida().insertBefore(frag, saida().firstChild);
+    if (!saidasGuardadas.length) $('barraRestaurar').hidden = true;
+    rolarFim(); $('sql').focus();
+  });
   $('btnDesfazer').addEventListener('click', () => {
+    const cmd = jogo.proximoDesfazer();
+    if (!cmd) { const erro = jogo.partida ? 'Não dá para desfazer durante uma partida.' : jogo.txAberta ? 'Há uma transação aberta: para desfazer o que foi feito nela, use ROLLBACK.' : 'Não há nada para desfazer.'; mensagemSistema([erro], 'aviso'); return; }
+    $('desfazerCmd').textContent = cmd.length > 600 ? cmd.slice(0, 600) + '...' : cmd;
+    $('dlgDesfazer').showModal();
+  });
+  $('dlgDesfazer').addEventListener('close', () => {
+    if ($('dlgDesfazer').returnValue !== 'desfazer') return;
     const erro = jogo.desfazer();
     if (erro) mensagemSistema([erro], 'aviso');
     else { mensagemSistema(['Desfeito: o banco voltou ao estado anterior ao último comando que alterou dados.'], 'info'); concluidas = new Set(); verificarMissoes(false); sincronizarLigacoes(); conquistar('desfazer'); salvarDiario(); salvar(); atualizarTudo(); }
@@ -990,6 +1403,39 @@
   }).catch(e => {
     saida().innerHTML = `<p class="msg erro">Não foi possível carregar o banco de dados no navegador (${esc(e.message || e)}). Se você abriu o arquivo direto do computador, publique no GitHub Pages ou use um servidor local, como explicado no README.</p>`;
   });
+
+  // ---------- v0.5.1: altura ajustável entre editor e saída ----------
+  (function alturaTerminal() {
+    const d = $('divisorTerminal'), ta = $('sql'), term = document.querySelector('.terminal');
+    const CHAVE_A = 'liga-sql-altura-editor', PADRAO = 150, MIN = 70;
+    let alt = PADRAO;
+    try { alt = Number(localStorage.getItem(CHAVE_A)) || PADRAO; } catch (e) { /* sem armazenamento */ }
+    const max = () => Math.max(MIN, term.clientHeight - 260);
+    function aplicar(guardar) {
+      alt = Math.round(Math.max(MIN, Math.min(alt, max())));
+      ta.style.height = alt + 'px';
+      d.setAttribute('aria-valuenow', String(alt)); d.setAttribute('aria-valuemin', String(MIN)); d.setAttribute('aria-valuemax', String(max()));
+      if (guardar) { try { localStorage.setItem(CHAVE_A, String(alt)); } catch (e) { /* sem armazenamento */ } }
+    }
+    d.addEventListener('pointerdown', e => {
+      e.preventDefault(); d.setPointerCapture(e.pointerId);
+      const y0 = e.clientY, a0 = alt; document.body.classList.add('arrastando-v');
+      const mover = ev => { alt = a0 + (ev.clientY - y0); aplicar(false); };
+      const soltar = () => { d.removeEventListener('pointermove', mover); d.removeEventListener('pointerup', soltar); d.removeEventListener('pointercancel', soltar); document.body.classList.remove('arrastando-v'); aplicar(true); };
+      d.addEventListener('pointermove', mover); d.addEventListener('pointerup', soltar); d.addEventListener('pointercancel', soltar);
+    });
+    d.addEventListener('keydown', e => {
+      const passo = e.shiftKey ? 80 : 20;
+      if (e.key === 'ArrowUp') alt -= passo; else if (e.key === 'ArrowDown') alt += passo;
+      else if (e.key === 'Home' || e.key === 'Enter') alt = PADRAO; else if (e.key === 'End') alt = max(); else return;
+      e.preventDefault(); aplicar(true);
+    });
+    d.addEventListener('dblclick', () => { alt = PADRAO; aplicar(true); });
+    // O puxador nativo do textarea também ajusta: guardamos a altura escolhida.
+    new ResizeObserver(() => { const h = ta.offsetHeight; if (h && Math.abs(h - alt) > 2 && !document.body.classList.contains('arrastando-v')) { alt = h; aplicar(true); } }).observe(ta);
+    window.addEventListener('resize', () => aplicar(false));
+    aplicar(false);
+  })();
 
   // ---------- v0.4.1: largura ajustável das três áreas ----------
   (function larguras() {

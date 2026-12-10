@@ -84,6 +84,7 @@
       const posseA = (fa.meio * 1.04) / (fa.meio * 1.04 + fb.meio);
       const comBola = this.rng() < posseA ? 0 : 1;
       const atk = this.times[comBola], def = this.times[1 - comBola];
+      this.comBola = comBola; // usado só pela animação
       const fAtk = comBola === 0 ? fa : fb, fDef = comBola === 0 ? fb : fa;
       const mAtk = comBola === 0 ? ma : mb, mDef = comBola === 0 ? mb : ma;
       atk.posse += 1;

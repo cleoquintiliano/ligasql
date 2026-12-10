@@ -1,10 +1,26 @@
-# Liga SQL: gestão de clubes com SQL (v0.5)
+# Liga SQL: gestão de clubes com SQL (v0.5.1)
 
 Autor: Cléo Quintiliano F. de Brito
 
 Jogo educacional de aprendizagem baseada em jogos para o ensino de Banco de Dados. O estudante funda um clube de futebol e o administra só com comandos SQL: cria o banco e as tabelas, registra o clube na federação, contrata, escala, define o preço do ingresso, joga as rodadas como técnico e analisa as partidas com consultas.
 
 Esta versão roda inteira no navegador e pode ser publicada no GitHub Pages. Público-alvo: estudantes dos cursos técnicos em Desenvolvimento de Sistemas e em Informática para Internet.
+
+## Novidades da versão 0.5.1
+
+* **Coordenador técnico** (aba Coordenador). Reúne funções que, nos clubes brasileiros, costumam ficar com o coordenador técnico (ou executivo de futebol) e com a análise de desempenho:
+  * identidade de jogo do clube (estilo e perfil de elenco), mantida mesmo quando a tática muda;
+  * planejamento do elenco por posição (quantidade, meta, geral, idade, folha), com carências, qualidade e renovação;
+  * mercado e observação: nomes no perfil e no orçamento, e jovens de até 21 anos com a faixa de potencial estimada pelo olheiro (o potencial real continua oculto);
+  * proposta à diretoria: caixa, reserva de 8 semanas de salários, impacto na folha, perfil e ganho técnico, com veredito;
+  * leitura tática dos últimos 5 jogos (chutes, xG, desarmes) e sugestões de escalação pela condição física;
+  * estudo do próximo adversário, com sugestão de tática e alerta quando ela foge da identidade.
+  O coordenador mostra a consulta SQL de cada análise e sugere comandos para o estudante revisar, copiar e executar. Ele nunca executa nada sozinho.
+* **Diagrama no estilo do MySQL Workbench** (modelo EER): cabeçalho colorido, chave para PK, losango cheio para NOT NULL, vazio para NULL e vermelho para FK, seção Indexes, linhas tracejadas com notação pé de galinha (um e zero ou muitos). As tabelas podem ser arrastadas, e há os botões Organizar e Ampliar.
+* **Terminal**: divisória entre o editor e a saída para ajustar a altura (mouse, setas ou duplo clique para o padrão).
+* **Limpar saída** pede confirmação e permite restaurar a saída. **Desfazer** pede confirmação e mostra qual comando será desfeito.
+* **Extrato completo** na aba Clube: filtros por temporada e tipo, entradas, saídas, totais por tipo, saldo após cada lançamento e as consultas SQL equivalentes.
+* **Animação da partida**: cada jogador tem lugar na formação, o bloco avança ao atacar e recua ao defender, quem está perto da bola pressiona, o dono da bola conduz e passa, e os jogadores aceleram e freiam aos poucos conforme a velocidade de cada um. Chutes, defesas, gols, desarmes e faltas do motor aparecem em campo.
 
 ## Novidades da versão 0.5
 
@@ -119,6 +135,7 @@ js/motor.js         motor de simulação das partidas
 js/jogo.js          banco, tradução do MySQL, permissões, procedimentos, rodadas e temporadas
 js/guia.js          conteúdo do guia (categorias, sintaxe, erros, referências)
 js/missoes.js       missões, organizadas por categoria
+js/coordenador.js   coordenador técnico (análises e recomendações em SQL)
 js/ui.js            interface (terminal, painel, partida, mapa)
 js/vendor/          sql.js e contornos dos continentes
 fonts/              fontes Barlow, Barlow Condensed e JetBrains Mono

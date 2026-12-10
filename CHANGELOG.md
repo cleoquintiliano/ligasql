@@ -2,6 +2,17 @@
 
 Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga. As versões seguem o formato MAIOR.MENOR.CORREÇÃO.
 
+## [0.5.1] - 2026-12-09
+
+**Coordenador técnico, extrato completo e partida animada.** Chega o Coordenador técnico, o diagrama ganha o estilo do MySQL Workbench, o terminal fica ajustável e a partida ganha movimentação individual.
+
+- Coordenador técnico: identidade de jogo, planejamento do elenco, mercado e observação, proposta à diretoria, leitura tática e próximo adversário, sempre com a consulta SQL usada.
+- Diagrama no estilo do MySQL Workbench, com tabelas arrastáveis.
+- Divisória entre editor e saída do terminal.
+- Confirmação ao limpar a saída (com restauração) e ao desfazer.
+- Extrato completo do clube com filtros, totais e consultas equivalentes.
+- Animação da partida com movimento individual dos jogadores.
+
 ## [0.5.0] - 2026-12-09
 
 **O que falta na missão, diagrama e efeitos colaterais.** Cada missão mostra o que pede e o terminal avisa o que falta; primeiro diagrama das tabelas; avisos de efeitos colaterais em comandos de estrutura.
@@ -69,6 +80,7 @@ Todas as alterações relevantes da Liga SQL, da mais recente para a mais antiga
 - Adaptação da sintaxe do MySQL (AUTO_INCREMENT, ENUM, SHOW TABLES, DESCRIBE, USE, START TRANSACTION).
 - Botões para desfazer, baixar o banco (.sqlite) e recomeçar.
 
+[0.5.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.5.1
 [0.5.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.5.0
 [0.4.1]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.1
 [0.4.0]: https://github.com/cleoquintiliano/ligasql/releases/tag/v0.4.0
